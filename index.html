@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>블로그 올인원 AI 글쓰기 스튜디오</title>
+  <!-- Tailwind CSS 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Marked.js (마크다운 렌더링용) -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+    }
+    /* 마크다운 본문 스타일링 */
+    .markdown-body h1 { font-size: 1.5rem; font-weight: 700; margin-top: 1.5rem; margin-bottom: 0.75rem; color: #0f172a; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.4rem; }
+    .markdown-body h2 { font-size: 1.25rem; font-weight: 700; margin-top: 1.5rem; margin-bottom: 0.6rem; color: #1e293b; border-left: 4px solid #10b981; padding-left: 0.65rem; }
+    .markdown-body h3 { font-size: 1.1rem; font-weight: 600; margin-top: 1.1rem; margin-bottom: 0.45rem; color: #334155; }
+    .markdown-body p { margin-bottom: 0.95rem; line-height: 1.78; color: #334155; word-break: keep-all; }
+    .markdown-body ul, .markdown-body ol { margin-left: 1.35rem; margin-bottom: 1rem; list-style-type: disc; color: #334155; }
+    .markdown-body ol { list-style-type: decimal; }
+    .markdown-body li { margin-bottom: 0.35rem; line-height: 1.65; }
+    .markdown-body table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.9rem; border-radius: 0.5rem; overflow: hidden; }
+    .markdown-body th, .markdown-body td { border: 1px solid #cbd5e1; padding: 0.65rem 0.75rem; text-align: left; }
+    .markdown-body th { background-color: #f1f5f9; font-weight: 600; color: #0f172a; }
+    .markdown-body blockquote { border-left: 4px solid #94a3b8; background: #f8fafc; padding: 0.75rem 1rem; margin: 1rem 0; border-radius: 0 0.5rem 0.5rem 0; color: #475569; }
+    .markdown-body strong { color: #0f172a; font-weight: 600; }
+
+    /* 부드러운 스크롤 및 커스텀 스크롤바 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- 상단 네비게이션 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          B
+        </div>
+        <div>
+          <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">블로그 올인원 AI 글쓰기</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">페르소나 · 실시간 검색 의도 분석 · 근거 기반 본문 · 이미지 프롬프트</p>
+        </div>
+      </div>
+
+      <!-- 상단 상태/초기화 버튼 -->
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          실시간 검색 연동
+        </span>
+        <button id="apiKeyBtn" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          API 키
+        </button>
+        <button id="resetAllBtn" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          새 글 시작
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Gemini API 키 입력 패널 (키는 이 브라우저의 localStorage에만 저장됩니다) -->
+  <div id="apiKeyPanel" class="hidden bg-amber-50 border-b border-amber-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center gap-2">
+      <label for="apiKeyInput" class="text-xs font-semibold text-amber-900 shrink-0">Gemini API 키</label>
+      <input id="apiKeyInput" type="password" autocomplete="off" placeholder="AIza... (Google AI Studio에서 발급)"
+        class="flex-1 px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none">
+      <div class="flex gap-2">
+        <button id="apiKeySaveBtn" type="button" class="px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">저장</button>
+        <button id="apiKeyClearBtn" type="button" class="px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition">삭제</button>
+      </div>
+    </div>
+    <p class="max-w-6xl mx-auto px-4 sm:px-6 pb-2 text-[11px] text-amber-800">키는 이 기기의 브라우저에만 저장되며 코드나 GitHub에는 올라가지 않습니다. 공용 기기에서는 사용 후 삭제하세요.</p>
+  </div>
+
+  <!-- 진행 단계 스텝퍼 -->
+  <div class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+      <div class="grid grid-cols-3 gap-2 sm:gap-4 text-xs sm:text-sm">
+        <div id="stepBadge1" class="flex items-center gap-2 p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold transition">
+          <span class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs shrink-0">1</span>
+          <span class="truncate">페르소나 & 키워드</span>
+        </div>
+        <div id="stepBadge2" class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 font-medium transition">
+          <span class="w-6 h-6 rounded-full bg-slate-300 text-white flex items-center justify-center text-xs shrink-0">2</span>
+          <span class="truncate">검색 의도 & 제목 4선</span>
+        </div>
+        <div id="stepBadge3" class="flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 font-medium transition">
+          <span class="w-6 h-6 rounded-full bg-slate-300 text-white flex items-center justify-center text-xs shrink-0">3</span>
+          <span class="truncate">본문 · 태그 · 이미지</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 메인 콘텐츠 영역 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- 좌측 패널: Step 1 페르소나 및 키워드 설정 -->
+    <section class="lg:col-span-5 space-y-5">
+      <!-- 1-1. 블로거 페르소나 카드 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-bold text-slate-900 flex items-center gap-2 text-base">
+            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold">1</span>
+            블로거 페르소나 설정
+          </h2>
+          <button id="savePersonaBtn" type="button" class="text-xs font-medium text-emerald-600 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition">
+            설정 저장
+          </button>
+        </div>
+
+        <div class="space-y-3.5 text-sm">
+          <div>
+            <label for="nicknameInput" class="block text-xs font-semibold text-slate-600 mb-1">블로그 닉네임</label>
+            <input id="nicknameInput" type="text" value="운동하는아빠" placeholder="예: 운동하는아빠, 테크리뷰어"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="topicInput" class="block text-xs font-semibold text-slate-600 mb-1">블로그 주제</label>
+              <input id="topicInput" type="text" value="스포츠 · 프로야구 분석" placeholder="예: 방송·연예인, IT, 경제, 스포츠"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">블로거 성별 / 연령대</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <select id="genderSelect" class="px-2.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition">
+                  <option value="남성">남성</option>
+                  <option value="여성">여성</option>
+                  <option value="무관">무관</option>
+                </select>
+                <select id="ageSelect" class="px-2.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition">
+                  <option value="20대">20대</option>
+                  <option value="30대">30대</option>
+                  <option value="40대" selected>40대</option>
+                  <option value="50대 이상">50대+</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="toneSelect" class="block text-xs font-semibold text-slate-600 mb-1">원하는 글 분위기 (문체)</label>
+            <select id="toneSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition">
+              <option value="친근한 전문가형 (해요체, 핵심 위주, 객관적 근거와 공감의 조화)">친근한 전문가형 (추천 · ~해요체)</option>
+              <option value="깔끔한 정보성 (명료한 요약, 핵심 정리와 팩트 전달 중심)">깔끔한 정보성 (핵심 요약 중심)</option>
+              <option value="감성적인 후기형 (부드러운 호흡, 경험과 공감 유도)">감성적인 후기형 (공감 · 스토리 중심)</option>
+              <option value="깊이 있는 분석형 (합니다체, 배경·원인·전망 심층 분석)">깊이 있는 분석형 (~합니다체 · 심층 분석)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1-2. 키워드 및 뉴스 기반 소재 입력 카드 -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-slate-900 flex items-center gap-2 text-base">
+            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold">2</span>
+            키워드 · 뉴스 소재 입력
+          </h2>
+          <button id="toggleNewsFinderBtn" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+            <span>📰 실시간 뉴스 소재 찾기</span>
+          </button>
+        </div>
+
+        <!-- 실시간 뉴스 카테고리 탐색 드로어 -->
+        <div id="newsFinderDrawer" class="hidden mb-4 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-indigo-900">분야별 최신 인기 이슈 불러오기</span>
+            <span class="text-[11px] text-indigo-600">클릭 시 키워드 자동 입력</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="newsCategoryBtns">
+            <button type="button" data-cat="경제·주식·부동산" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">경제</button>
+            <button type="button" data-cat="IT·과학·AI·테크" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">IT·테크</button>
+            <button type="button" data-cat="연예·방송·드라마" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">연예·방송</button>
+            <button type="button" data-cat="스포츠·프로야구·축구" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">스포츠</button>
+            <button type="button" data-cat="사회·생활·트렌드" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">사회·생활</button>
+          </div>
+          <div id="newsTopicsResult" class="space-y-1.5 text-xs"></div>
+        </div>
+
+        <div class="space-y-3.5 text-sm">
+          <div>
+            <label for="mainKeywordInput" class="block text-xs font-semibold text-slate-600 mb-1">
+              메인 키워드 또는 기사 제목 <span class="text-rose-500">*</span>
+            </label>
+            <input id="mainKeywordInput" type="text" value="2027 KBO 프로야구 FA시장" placeholder="예: 키워드 또는 뉴스 기사 제목 그대로 붙여넣기"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition font-medium">
+          </div>
+
+          <div>
+            <label for="subKeywordInput" class="block text-xs font-semibold text-slate-600 mb-1">서브 키워드 (선택)</label>
+            <input id="subKeywordInput" type="text" value="원태인, 구자욱, 홍창기, 보상선수 등급" placeholder="예: 주요 인물, 핵심 규정, 비교 포인트"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition">
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="referenceArticleInput" class="block text-xs font-semibold text-slate-600">참고 기사 원문 / 팩트 메모 (선택)</label>
+              <span class="text-[11px] text-slate-400">붙여넣으면 없는 내용은 지어내지 않음</span>
+            </div>
+            <textarea id="referenceArticleInput" rows="3" placeholder="뉴스 기사 본문이나 꼭 반영할 핵심 팩트를 붙여넣으면 해당 내용에 충실하게 작성합니다. (비워두면 실시간 검색으로 자동 수집)"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition text-xs leading-relaxed resize-y"></textarea>
+          </div>
+
+          <div>
+            <label for="targetDateInput" class="block text-xs font-semibold text-slate-600 mb-1">작성 기준 시점</label>
+            <input id="targetDateInput" type="text"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition">
+          </div>
+
+          <button id="analyzeTitlesBtn" type="button"
+            class="w-full mt-2 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/>
+            </svg>
+            최신 이슈 분석 & 제목 4개 추천받기
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 우측 패널: Step 2 제목 추천 & Step 3 완성된 블로그 글 출력 -->
+    <section class="lg:col-span-7 space-y-6">
+
+      <!-- 초기 안내 상태 (아무 작업도 시작 전) -->
+      <div id="emptyStateCard" class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 sm:p-12 text-center flex flex-col items-center justify-center min-h-[380px]">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900 mb-2">키워드를 입력하고 제목 추천을 시작하세요</h3>
+        <p class="text-sm text-slate-500 max-w-md leading-relaxed">
+          좌측에서 블로거 페르소나와 키워드를 입력하면, 최신 검색 결과를 바탕으로 <strong class="text-slate-700">검색 의도 분석</strong>과 <strong class="text-slate-700">4가지 맞춤형 제목</strong>을 먼저 제안합니다.
+        </p>
+      </div>
+
+      <!-- 로딩 인디케이터 -->
+      <div id="loadingCard" class="hidden bg-white rounded-2xl border border-slate-200 p-8 sm:p-12 text-center">
+        <div class="inline-block w-10 h-10 border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin mb-4"></div>
+        <h3 id="loadingTitle" class="text-base font-bold text-slate-900 mb-1">실시간 검색 및 검색 의도를 분석하고 있습니다...</h3>
+        <p id="loadingDesc" class="text-xs sm:text-sm text-slate-500">최신 뉴스와 공식 발표 근거를 수집 중입니다. 잠시만 기다려 주세요.</p>
+      </div>
+
+      <!-- Step 2: 검색 의도 분석 & 추천 제목 4개 -->
+      <div id="titleStepCard" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Step 2 · 검색 의도 & 제목 선택</span>
+            <h2 class="text-lg font-bold text-slate-900 mt-0.5">추천 블로그 제목 4선</h2>
+          </div>
+          <span id="analyzedDateBadge" class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg font-medium"></span>
+        </div>
+
+        <!-- 검색 의도 & 최신 핵심 팩트 요약 박스 -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-2.5 text-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-xs font-semibold">핵심 검색 의도</span>
+            <span id="searchIntentText" class="text-slate-700 font-medium"></span>
+          </div>
+          <div>
+            <span class="text-xs font-semibold text-slate-500 block mb-1">최신 공식 발표 · 이슈 요약</span>
+            <p id="latestFactsText" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- 4가지 제목 선택 리스트 -->
+        <div id="titleOptionsContainer" class="space-y-2.5">
+          <!-- JS로 렌더링됨 -->
+        </div>
+
+        <!-- 추천 이유 안내 -->
+        <div id="recommendationNote" class="text-xs text-slate-500 bg-amber-50/70 border border-amber-200/80 rounded-xl p-3">
+        </div>
+
+        <!-- 본문 생성 실행 버튼 -->
+        <button id="generatePostBtn" type="button"
+          class="w-full py-3.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+          선택한 제목으로 근거 기반 본문 작성하기
+        </button>
+      </div>
+
+      <!-- Step 3: 완성된 블로그 포스트 + 해시태그 + 이미지 프롬프트 -->
+      <div id="resultStepCard" class="hidden space-y-6">
+
+        <!-- 3-1. 썸네일 문구 & 본문 카드 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+            <div>
+              <span class="text-xs font-bold text-emerald-600">Step 3 · 완성된 블로그 원고</span>
+              <h2 id="finalPostTitle" class="text-xl font-bold text-slate-900 mt-1"></h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button id="copyRichPostBtn" type="button"
+                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5"
+                title="네이버 블로그 에디터에 붙여넣을 때 소제목·표 서식이 유지됩니다">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                </svg>
+                네이버 블로그용 서식 복사
+              </button>
+              <button id="copyPostBtn" type="button"
+                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                텍스트 복사
+              </button>
+            </div>
+          </div>
+
+          <!-- 추천 썸네일 문구 배너 -->
+          <div class="mb-6 p-4 rounded-xl bg-gradient-to-r from-slate-900 to-slate-800 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold block mb-0.5">추천 썸네일 문구</span>
+              <p id="thumbnailCopyText" class="font-bold text-base sm:text-lg"></p>
+            </div>
+            <button id="copyThumbTextBtn" type="button" class="self-start sm:self-center px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition">
+              문구 복사
+            </button>
+          </div>
+
+          <!-- 마크다운 본문 영역 -->
+          <article id="postBodyRendered" class="markdown-body text-sm sm:text-base"></article>
+
+          <!-- 외부 출처 / 근거 링크 영역 -->
+          <div id="groundingSourcesBox" class="hidden mt-8 pt-5 border-t border-slate-200">
+            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              실시간 검색 참고 출처 (팩트 근거)
+            </h4>
+            <ul id="groundingSourcesList" class="space-y-1.5 text-xs text-slate-600"></ul>
+          </div>
+        </div>
+
+        <!-- 3-2. 해시태그 카드 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base">추천 해시태그</h3>
+            <button id="copyHashtagsBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+              해시태그 복사
+            </button>
+          </div>
+          <div id="hashtagsContainer" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- 3-3. 이미지 생성 프롬프트 & 원클릭 썸네일 생성 카드 -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base">이미지 생성 AI용 프롬프트 & 썸네일 제작</h3>
+              <p class="text-xs text-slate-500 mt-0.5">프롬프트를 복사하거나 아래 버튼으로 대표 이미지를 바로 생성할 수 있습니다.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="copyImagePromptBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                프롬프트 복사
+              </button>
+              <button id="generateImageBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+                대표 이미지 바로 생성
+              </button>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700 font-mono leading-relaxed whitespace-pre-wrap" id="imagePromptBox"></div>
+
+          <!-- 생성된 이미지 표시 영역 -->
+          <div id="generatedImageWrapper" class="hidden pt-2">
+            <div id="imageLoadingBox" class="hidden p-8 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/40 text-center">
+              <div class="inline-block w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mb-2"></div>
+              <p class="text-xs font-medium text-indigo-800">블로그 대표 이미지를 생성하고 있습니다...</p>
+            </div>
+            <div id="imagePreviewBox" class="hidden space-y-2">
+              <img id="generatedImgEl" alt="생성된 블로그 대표 이미지" class="w-full rounded-xl border border-slate-200 shadow-sm object-cover max-h-[420px]">
+              <div class="flex justify-end">
+                <a id="downloadImgLink" download="blog-thumbnail.png" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium cursor-pointer">
+                  이미지 다운로드
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- 토스트 알림 메시지 (alert 대신 사용) -->
+  <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 border border-slate-700">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toastMessage">알림 메시지</span>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 전역 상태 및 초기화
+    // ==========================================
+    const API_KEY_STORAGE = 'blog_studio_api_key';
+    const TEXT_MODEL = 'gemini-3-flash-preview';        // 404 오류 시 사용 가능한 모델명으로 교체
+    const IMAGE_MODEL = 'gemini-3.1-flash-lite-image';  // 404 오류 시 사용 가능한 모델명으로 교체
+    let apiKey = '';
+    try { apiKey = localStorage.getItem(API_KEY_STORAGE) || ''; } catch (e) {}
+
+    const appState = {
+      persona: {
+        nickname: "운동하는아빠",
+        topic: "스포츠 · 프로야구 분석",
+        gender: "남성",
+        age: "40대",
+        tone: "친근한 전문가형 (해요체, 핵심 위주, 객관적 근거와 공감의 조화)"
+      },
+      titleAnalysis: null,
+      selectedTitleIndex: 1, // 기본 2번(추천) 선택
+      postResult: null
+    };
+
+    // DOM 요소 참조
+    const els = {
+      nicknameInput: document.getElementById('nicknameInput'),
+      topicInput: document.getElementById('topicInput'),
+      genderSelect: document.getElementById('genderSelect'),
+      ageSelect: document.getElementById('ageSelect'),
+      toneSelect: document.getElementById('toneSelect'),
+      mainKeywordInput: document.getElementById('mainKeywordInput'),
+      subKeywordInput: document.getElementById('subKeywordInput'),
+      referenceArticleInput: document.getElementById('referenceArticleInput'),
+      targetDateInput: document.getElementById('targetDateInput'),
+      savePersonaBtn: document.getElementById('savePersonaBtn'),
+      toggleNewsFinderBtn: document.getElementById('toggleNewsFinderBtn'),
+      newsFinderDrawer: document.getElementById('newsFinderDrawer'),
+      newsTopicsResult: document.getElementById('newsTopicsResult'),
+      analyzeTitlesBtn: document.getElementById('analyzeTitlesBtn'),
+      generatePostBtn: document.getElementById('generatePostBtn'),
+      resetAllBtn: document.getElementById('resetAllBtn'),
+
+      emptyStateCard: document.getElementById('emptyStateCard'),
+      loadingCard: document.getElementById('loadingCard'),
+      loadingTitle: document.getElementById('loadingTitle'),
+      loadingDesc: document.getElementById('loadingDesc'),
+      titleStepCard: document.getElementById('titleStepCard'),
+      resultStepCard: document.getElementById('resultStepCard'),
+
+      analyzedDateBadge: document.getElementById('analyzedDateBadge'),
+      searchIntentText: document.getElementById('searchIntentText'),
+      latestFactsText: document.getElementById('latestFactsText'),
+      titleOptionsContainer: document.getElementById('titleOptionsContainer'),
+      recommendationNote: document.getElementById('recommendationNote'),
+
+      finalPostTitle: document.getElementById('finalPostTitle'),
+      thumbnailCopyText: document.getElementById('thumbnailCopyText'),
+      postBodyRendered: document.getElementById('postBodyRendered'),
+      groundingSourcesBox: document.getElementById('groundingSourcesBox'),
+      groundingSourcesList: document.getElementById('groundingSourcesList'),
+      hashtagsContainer: document.getElementById('hashtagsContainer'),
+      imagePromptBox: document.getElementById('imagePromptBox'),
+
+      copyRichPostBtn: document.getElementById('copyRichPostBtn'),
+      copyPostBtn: document.getElementById('copyPostBtn'),
+      copyThumbTextBtn: document.getElementById('copyThumbTextBtn'),
+      copyHashtagsBtn: document.getElementById('copyHashtagsBtn'),
+      copyImagePromptBtn: document.getElementById('copyImagePromptBtn'),
+      generateImageBtn: document.getElementById('generateImageBtn'),
+      generatedImageWrapper: document.getElementById('generatedImageWrapper'),
+      imageLoadingBox: document.getElementById('imageLoadingBox'),
+      imagePreviewBox: document.getElementById('imagePreviewBox'),
+      generatedImgEl: document.getElementById('generatedImgEl'),
+      downloadImgLink: document.getElementById('downloadImgLink'),
+
+      stepBadge1: document.getElementById('stepBadge1'),
+      stepBadge2: document.getElementById('stepBadge2'),
+      stepBadge3: document.getElementById('stepBadge3'),
+      toastNotification: document.getElementById('toastNotification'),
+      toastMessage: document.getElementById('toastMessage')
+    };
+
+    // 페이지 로드 시 오늘 날짜 세팅 및 저장된 페르소나 불러오기
+    window.addEventListener('DOMContentLoaded', () => {
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 기준`;
+      els.targetDateInput.value = dateStr;
+
+      try {
+        const saved = localStorage.getItem('blog_studio_persona');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          els.nicknameInput.value = parsed.nickname || els.nicknameInput.value;
+          els.topicInput.value = parsed.topic || els.topicInput.value;
+          if (parsed.gender) els.genderSelect.value = parsed.gender;
+          if (parsed.age) els.ageSelect.value = parsed.age;
+          if (parsed.tone) els.toneSelect.value = parsed.tone;
+        }
+      } catch (e) {
+        // 스토리지 접근 실패 시 무시
+      }
+    });
+
+    // ==========================================
+    // 2. 유틸리티 함수 (토스트, 클립보드, 스텝퍼, 지수 백오프 API 호출)
+    // ==========================================
+    let toastTimer = null;
+    function showToast(message) {
+      els.toastMessage.textContent = message;
+      els.toastNotification.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toastNotification.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    // iframe 환경 호환 클립보드 복사 함수
+    function copyToClipboard(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('복사에 실패했습니다. 직접 드래그하여 복사해 주세요.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // 상단 스텝퍼 상태 업데이트
+    function updateStepper(activeStep) {
+      const badges = [els.stepBadge1, els.stepBadge2, els.stepBadge3];
+      badges.forEach((badge, idx) => {
+        const stepNum = idx + 1;
+        const circle = badge.querySelector('span:first-child');
+        if (stepNum <= activeStep) {
+          badge.className = "flex items-center gap-2 p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold transition";
+          circle.className = "w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs shrink-0";
+        } else {
+          badge.className = "flex items-center gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-500 font-medium transition";
+          circle.className = "w-6 h-6 rounded-full bg-slate-300 text-white flex items-center justify-center text-xs shrink-0";
+        }
+      });
+    }
+
+    // 지수 백오프 적용 fetch 헬퍼
+    async function fetchWithRetry(url, options, maxRetries = 4) {
+      if (!apiKey) {
+        openApiKeyPanel();
+        showToast('먼저 상단의 [API 키]에 Gemini API 키를 입력해 주세요.');
+        throw new Error('NO_API_KEY');
+      }
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, options);
+          if (!response.ok) {
+            const err = new Error(`HTTP ${response.status}`);
+            // 키 오류·잘못된 요청·모델 없음은 재시도해도 같으므로 즉시 중단
+            err.noRetry = [400, 401, 403, 404].includes(response.status);
+            err.status = response.status;
+            throw err;
+          }
+          return await response.json();
+        } catch (err) {
+          if (err.noRetry || attempt === maxRetries) {
+            if (err.status === 400 || err.status === 403) {
+              openApiKeyPanel();
+              showToast('API 키가 올바르지 않거나 권한이 없습니다. 키를 확인해 주세요.');
+            } else if (err.status === 404) {
+              showToast('모델을 찾을 수 없습니다. 코드 상단의 모델명을 확인해 주세요.');
+            }
+            throw err;
+          }
+          await new Promise(res => setTimeout(res, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    // API 키 패널
+    function openApiKeyPanel() {
+      document.getElementById('apiKeyPanel').classList.remove('hidden');
+      document.getElementById('apiKeyInput').focus();
+    }
+    document.getElementById('apiKeyBtn').addEventListener('click', () => {
+      document.getElementById('apiKeyPanel').classList.toggle('hidden');
+    });
+    document.getElementById('apiKeySaveBtn').addEventListener('click', () => {
+      const v = document.getElementById('apiKeyInput').value.trim();
+      if (!v) { showToast('API 키를 입력해 주세요.'); return; }
+      apiKey = v;
+      try { localStorage.setItem(API_KEY_STORAGE, v); } catch (e) {}
+      document.getElementById('apiKeyInput').value = '';
+      document.getElementById('apiKeyPanel').classList.add('hidden');
+      showToast('API 키가 이 브라우저에 저장되었습니다.');
+    });
+    document.getElementById('apiKeyClearBtn').addEventListener('click', () => {
+      apiKey = '';
+      try { localStorage.removeItem(API_KEY_STORAGE); } catch (e) {}
+      document.getElementById('apiKeyInput').value = '';
+      showToast('저장된 API 키를 삭제했습니다.');
+    });
+    window.addEventListener('DOMContentLoaded', () => { if (!apiKey) openApiKeyPanel(); });
+
+    // JSON 안전 파싱 헬퍼 (마크다운 코드블록 제거)
+    function extractJsonFromText(rawText) {
+      const cleaned = rawText.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace !== -1) {
+        return JSON.parse(cleaned.substring(firstBrace, lastBrace + 1));
+      }
+      return JSON.parse(cleaned);
+    }
+
+    // 현재 입력된 페르소나 읽기
+    function readPersonaInputs() {
+      appState.persona = {
+        nickname: els.nicknameInput.value.trim() || "전문 블로거",
+        topic: els.topicInput.value.trim() || "종합 정보",
+        gender: els.genderSelect.value,
+        age: els.ageSelect.value,
+        tone: els.toneSelect.value
+      };
+      return appState.persona;
+    }
+
+    // 실시간 뉴스 분야별 인기 이슈 탐색기
+    els.toggleNewsFinderBtn.addEventListener('click', () => {
+      els.newsFinderDrawer.classList.toggle('hidden');
+    });
+
+    document.querySelectorAll('.news-cat-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const category = btn.dataset.cat;
+        const targetDate = els.targetDateInput.value.trim();
+
+        els.newsTopicsResult.innerHTML = `
+          <div class="p-3 rounded-lg bg-white border border-indigo-100 text-indigo-700 flex items-center gap-2">
+            <span class="w-3.5 h-3.5 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></span>
+            <span>'${category}' 분야 최신 화제 뉴스를 불러오는 중...</span>
+          </div>
+        `;
+
+        try {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+          const payload = {
+            contents: [{
+              parts: [{
+                text: `${targetDate} 한국 네이버 뉴스 '${category}' 섹션에서 대중의 관심이 가장 높은 최신 화제 이슈 4가지를 검색해 JSON으로만 출력하세요.
+형식: {"topics":[{"headline":"기사/이슈 제목","subKeywords":"핵심 서브키워드 3개","summary":"1줄 팩트 요약"}]}`
+              }]
+            }],
+            tools: [{ google_search: {} }]
+          };
+
+          const data = await fetchWithRetry(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          const parsed = extractJsonFromText(rawText);
+
+          els.newsTopicsResult.innerHTML = '';
+          (parsed.topics || []).forEach(item => {
+            const topicBtn = document.createElement('button');
+            topicBtn.type = 'button';
+            topicBtn.className = "w-full text-left p-2.5 rounded-lg bg-white hover:bg-indigo-600 hover:text-white border border-indigo-100 transition group";
+            topicBtn.innerHTML = `
+              <div class="font-semibold text-slate-900 group-hover:text-white leading-snug">${item.headline}</div>
+              <div class="text-[11px] text-slate-500 group-hover:text-indigo-100 mt-0.5">${item.summary}</div>
+            `;
+            topicBtn.addEventListener('click', () => {
+              els.mainKeywordInput.value = item.headline;
+              els.subKeywordInput.value = item.subKeywords || "";
+              els.topicInput.value = category;
+              showToast('선택한 뉴스 이슈가 키워드에 자동 입력되었습니다.');
+            });
+            els.newsTopicsResult.appendChild(topicBtn);
+          });
+        } catch (e) {
+          els.newsTopicsResult.innerHTML = `<div class="p-2.5 rounded-lg bg-white text-rose-600 border border-rose-100">뉴스 목록을 불러오지 못했습니다. 다시 눌러주세요.</div>`;
+        }
+      });
+    });
+
+    // ==========================================
+    // 3. Step 1 -> Step 2: 실시간 검색 의도 분석 & 제목 4선 추천
+    // ==========================================
+    els.savePersonaBtn.addEventListener('click', () => {
+      const p = readPersonaInputs();
+      try {
+        localStorage.setItem('blog_studio_persona', JSON.stringify(p));
+      } catch (e) {}
+      showToast(`'${p.nickname}' (${p.gender}/${p.age}) 페르소나가 저장되었습니다.`);
+    });
+
+    els.analyzeTitlesBtn.addEventListener('click', async () => {
+      const mainKeyword = els.mainKeywordInput.value.trim();
+      if (!mainKeyword) {
+        showToast('메인 키워드를 먼저 입력해 주세요.');
+        els.mainKeywordInput.focus();
+        return;
+      }
+
+      const subKeyword = els.subKeywordInput.value.trim();
+      const referenceArticle = els.referenceArticleInput.value.trim();
+      const targetDate = els.targetDateInput.value.trim();
+      const persona = readPersonaInputs();
+
+      // UI 상태 전환
+      els.emptyStateCard.classList.add('hidden');
+      els.titleStepCard.classList.add('hidden');
+      els.resultStepCard.classList.add('hidden');
+      els.loadingCard.classList.remove('hidden');
+      els.loadingTitle.textContent = `'${mainKeyword}' 최신 이슈와 검색 의도를 분석 중입니다...`;
+      els.loadingDesc.textContent = "Google 실시간 검색을 통해 최신 팩트와 클릭률 높은 제목 4가지를 구성하고 있습니다.";
+      els.analyzeTitlesBtn.disabled = true;
+
+      const systemPrompt = `당신은 대한민국 최상위 네이버 블로그 SEO 및 콘텐츠 전략 전문가입니다.
+반드시 Google 검색 도구를 활용하여 '${targetDate}' 기준 최신 사실과 뉴스를 확인한 뒤, 검색자의 최신 검색 의도를 반영해 블로그 제목 4개를 제안하세요.
+참고 기사 원문이 제공된 경우 해당 기사 팩트를 최우선 기준으로 삼고 없는 사실을 지어내지 마세요.
+출력은 오직 유효한 JSON 객체 하나만 반환해야 합니다. 마크다운 코드블록이나 부연 설명 없이 순수 JSON만 출력하세요.`;
+
+      const userPrompt = `
+[블로거 페르소나]
+- 닉네임: ${persona.nickname}
+- 주제: ${persona.topic}
+- 성별 / 연령대: ${persona.gender} · ${persona.age}
+- 문체: ${persona.tone}
+
+[키워드 및 시점]
+- 기준 시점: ${targetDate}
+- 메인 키워드(또는 기사 제목): ${mainKeyword}
+- 서브 키워드: ${subKeyword || "없음"}
+- 참고 기사/메모: ${referenceArticle || "없음 (실시간 검색으로 최신 기사 팩트 수집)"}
+
+위 조건으로 실시간 검색을 수행하여 최신 동향과 검색 의도를 분석하고, 다음 JSON 스키마에 맞춰 정확히 응답하세요:
+{
+  "searchIntent": "핵심 검색 의도 요약 (예: 이슈 확인형 + 전망 비교형)",
+  "latestFacts": "실시간 검색 및 참고 자료로 확인된 최신 공식 발표 및 핵심 이슈 2~3문장 요약",
+  "titles": [
+    {
+      "type": "검색형",
+      "recommended": false,
+      "title": "정보 정리 및 핵심 요약 중심 제목",
+      "reason": "이 제목이 적합한 독자층과 클릭 포인트 한 줄 설명"
+    },
+    {
+      "type": "검색형",
+      "recommended": true,
+      "title": "가장 검색 유입과 체류시간이 높을 추천 제목 (핵심 키워드 + 구체적 변수 포함)",
+      "reason": "이 제목이 가장 추천되는 이유 한 줄 설명"
+    },
+    {
+      "type": "홈피드형",
+      "recommended": false,
+      "title": "호기심과 이슈성을 자극해 피드 클릭을 유도하는 제목",
+      "reason": "홈피드 노출 시 시선을 끄는 포인트 한 줄 설명"
+    },
+    {
+      "type": "홈피드형",
+      "recommended": false,
+      "title": "관점 전환이나 숨은 변수를 짚어주는 분석형 제목",
+      "reason": "심층 독자를 끌어들이는 포인트 한 줄 설명"
+    }
+  ],
+  "recommendationSummary": "${persona.nickname} 블로거에게 가장 추천하는 제목 번호와 그 이유, 그리고 검색 유입을 우선할 경우 선택할 대안 번호를 2문장으로 설명"
+}`;
+
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{ parts: [{ text: userPrompt }] }],
+          tools: [{ google_search: {} }],
+          systemInstruction: { parts: [{ text: systemPrompt }] }
+        };
+
+        const data = await fetchWithRetry(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error("응답 텍스트가 비어 있습니다.");
+
+        const parsed = extractJsonFromText(rawText);
+        appState.titleAnalysis = parsed;
+        appState.selectedTitleIndex = parsed.titles.findIndex(t => t.recommended);
+        if (appState.selectedTitleIndex < 0) appState.selectedTitleIndex = 1;
+
+        renderTitleStep(parsed, targetDate);
+        updateStepper(2);
+      } catch (err) {
+        els.loadingCard.classList.add('hidden');
+        els.emptyStateCard.classList.remove('hidden');
+        showToast('분석 중 일시적인 오류가 발생했습니다. 다시 시도해 주세요.');
+      } finally {
+        els.analyzeTitlesBtn.disabled = false;
+      }
+    });
+
+    function renderTitleStep(analysis, targetDate) {
+      els.loadingCard.classList.add('hidden');
+      els.titleStepCard.classList.remove('hidden');
+
+      els.analyzedDateBadge.textContent = targetDate;
+      els.searchIntentText.textContent = analysis.searchIntent || "정보 탐색 및 이슈 전망 분석";
+      els.latestFactsText.textContent = analysis.latestFacts || "";
+      els.recommendationNote.innerHTML = `<strong class="text-amber-900">💡 블로그 전략 추천:</strong> ${analysis.recommendationSummary || ""}`;
+
+      els.titleOptionsContainer.innerHTML = '';
+      analysis.titles.forEach((item, idx) => {
+        const isSelected = idx === appState.selectedTitleIndex;
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-xl border-2 cursor-pointer transition ${
+          isSelected
+            ? 'border-emerald-500 bg-emerald-50/40 shadow-sm'
+            : 'border-slate-200 hover:border-slate-300 bg-white'
+        }`;
+
+        const badgeColor = item.type === '홈피드형'
+          ? 'bg-purple-100 text-purple-700'
+          : 'bg-sky-100 text-sky-700';
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+              isSelected ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300'
+            }">
+              ${isSelected ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : ''}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${badgeColor}">${item.type}</span>
+                ${item.recommended ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-600 text-white">추천</span>' : ''}
+              </div>
+              <p class="font-bold text-slate-900 text-sm sm:text-base leading-snug">${idx + 1}. ${item.title}</p>
+              <p class="text-xs text-slate-500 mt-1">${item.reason}</p>
+            </div>
+          </div>
+        `;
+
+        card.addEventListener('click', () => {
+          appState.selectedTitleIndex = idx;
+          renderTitleStep(analysis, targetDate);
+        });
+
+        els.titleOptionsContainer.appendChild(card);
+      });
+    }
+
+    // ==========================================
+    // 4. Step 2 -> Step 3: 근거 기반 본문 + 해시태그 + 이미지 프롬프트 생성
+    // ==========================================
+    els.generatePostBtn.addEventListener('click', async () => {
+      if (!appState.titleAnalysis) return;
+      const chosenItem = appState.titleAnalysis.titles[appState.selectedTitleIndex];
+      const mainKeyword = els.mainKeywordInput.value.trim();
+      const subKeyword = els.subKeywordInput.value.trim();
+      const referenceArticle = els.referenceArticleInput.value.trim();
+      const targetDate = els.targetDateInput.value.trim();
+      const persona = readPersonaInputs();
+
+      els.titleStepCard.classList.add('hidden');
+      els.resultStepCard.classList.add('hidden');
+      els.loadingCard.classList.remove('hidden');
+      els.loadingTitle.textContent = "최신 팩트와 출처를 반영한 고품질 본문을 작성 중입니다...";
+      els.loadingDesc.textContent = "도입 요약, 핵심 비교표, 심층 소제목, FAQ(자주 묻는 질문), 내부 링크 제안, 해시태그까지 한 번에 완성합니다.";
+      els.generatePostBtn.disabled = true;
+
+      const systemPrompt = `당신은 체류시간과 신뢰도를 극대화하는 네이버 블로그 전문 작가입니다.
+반드시 Google 검색 도구를 통해 '${targetDate}' 기준 정확한 최신 사실, 날짜, 수치, 공식 발표 내용을 검증한 뒤 글을 작성하세요.
+참고 기사 원문이 주어진 경우 기사에 없는 허위 사실이나 추측을 단정적으로 쓰지 말고 확인된 팩트 중심으로 작성하세요.
+독자가 다른 블로그를 찾아볼 필요가 없도록 도입 요약, 핵심 정리 표, 번호가 매겨진 심층 소제목, 핵심 정리 및 주의할 점, FAQ(자주 묻는 질문 3개), 함께 읽으면 좋은 내부 링크 제안 3개, 마무리를 체계적으로 담아야 합니다.
+출력은 반드시 순수 JSON 객체 하나로만 반환하세요.`;
+
+      const userPrompt = `
+[블로거 페르소나]
+- 닉네임: ${persona.nickname}
+- 주제: ${persona.topic}
+- 성별 / 연령대: ${persona.gender} · ${persona.age}
+- 문체: ${persona.tone}
+
+[작성 대상]
+- 기준 시점: ${targetDate}
+- 확정 제목: ${chosenItem.title}
+- 메인 키워드: ${mainKeyword}
+- 서브 키워드: ${subKeyword || "없음"}
+- 참고 기사/팩트 메모: ${referenceArticle || "없음"}
+- 앞서 분석된 최신 요약: ${appState.titleAnalysis.latestFacts}
+
+아래 JSON 형식으로 완벽한 블로그 원고 패키지를 작성해 주세요:
+{
+  "thumbnailCopy": "블로그 썸네일 이미지에 넣을 15자 이내의 임팩트 있는 짧은 문구",
+  "markdownBody": "마크다운 형식의 완성된 블로그 본문 전체. 다음 구조를 반드시 순서대로 포함할 것:\n1) 도입 요약 (독자의 궁금증을 짚어주는 2~3문단)\n2) 핵심 요약 표 (Markdown Table)\n3) 3~4개의 넘버링 소제목(## 1. ...)과 심층 분석 (중간에 [이미지 삽입 추천: 장면 묘사] 2~3곳 포함)\n4) ## 핵심 정리 & 주의할 점 (확인된 사실과 주의사항 구분)\n5) ## FAQ | 자주 묻는 질문 (Q1~Q3 질문과 명쾌한 답변)\n6) ## 함께 읽으면 좋은 글 | 내부 링크 제안 (연관 후속 포스팅 주제 3개 제안)\n7) 마무리 인사",
+  "hashtags": ["해시태그1", "해시태그2", "...총 10~12개 (# 제외 단어만)"],
+  "imagePrompt": "이 블로그 글의 대표 썸네일 이미지를 생성하기 위한 상세한 영어/한국어 이미지 생성 AI 프롬프트 (글자 텍스트 없이 깔끔하고 역동적인 구도 묘사)"
+}`;
+
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{ parts: [{ text: userPrompt }] }],
+          tools: [{ google_search: {} }],
+          systemInstruction: { parts: [{ text: systemPrompt }] }
+        };
+
+        const data = await fetchWithRetry(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const candidate = data?.candidates?.[0];
+        const rawText = candidate?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error("본문 응답이 비어 있습니다.");
+
+        // 그라운딩 출처 추출
+        let sources = [];
+        const attributions = candidate?.groundingMetadata?.groundingAttributions;
+        if (Array.isArray(attributions)) {
+          sources = attributions
+            .map(a => ({ uri: a.web?.uri, title: a.web?.title }))
+            .filter(s => s.uri && s.title);
+        }
+
+        const parsedPost = extractJsonFromText(rawText);
+        appState.postResult = {
+          title: chosenItem.title,
+          ...parsedPost,
+          sources
+        };
+
+        renderPostResult(appState.postResult);
+        updateStepper(3);
+      } catch (err) {
+        els.loadingCard.classList.add('hidden');
+        els.titleStepCard.classList.remove('hidden');
+        showToast('본문 생성 중 오류가 발생했습니다. 다시 시도해 주세요.');
+      } finally {
+        els.generatePostBtn.disabled = false;
+      }
+    });
+
+    function renderPostResult(result) {
+      els.loadingCard.classList.add('hidden');
+      els.resultStepCard.classList.remove('hidden');
+
+      els.finalPostTitle.textContent = result.title;
+      els.thumbnailCopyText.textContent = result.thumbnailCopy || result.title;
+      els.postBodyRendered.innerHTML = marked.parse(result.markdownBody || "");
+
+      // 실시간 검색 출처 렌더링
+      if (result.sources && result.sources.length > 0) {
+        els.groundingSourcesBox.classList.remove('hidden');
+        els.groundingSourcesList.innerHTML = '';
+        // 중복 URL 제거
+        const uniqueSources = Array.from(new Map(result.sources.map(s => [s.uri, s])).values()).slice(0, 6);
+        uniqueSources.forEach((src, i) => {
+          const li = document.createElement('li');
+          li.innerHTML = `${i + 1}. <a href="${src.uri}" target="_blank" rel="noopener noreferrer" class="text-emerald-700 hover:underline font-medium">${src.title}</a>`;
+          els.groundingSourcesList.appendChild(li);
+        });
+      } else {
+        els.groundingSourcesBox.classList.add('hidden');
+      }
+
+      // 해시태그 렌더링
+      els.hashtagsContainer.innerHTML = '';
+      const cleanTags = (result.hashtags || []).map(tag => tag.startsWith('#') ? tag : `#${tag.replace(/\s+/g, '')}`);
+      cleanTags.forEach(tag => {
+        const span = document.createElement('span');
+        span.className = "px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 text-xs font-medium";
+        span.textContent = tag;
+        els.hashtagsContainer.appendChild(span);
+      });
+
+      // 이미지 프롬프트 렌더링
+      els.imagePromptBox.textContent = result.imagePrompt || "";
+
+      // 이미지 미리보기 초기화
+      els.generatedImageWrapper.classList.add('hidden');
+      els.imagePreviewBox.classList.add('hidden');
+      els.imageLoadingBox.classList.add('hidden');
+
+      // 결과 상단으로 부드럽게 스크롤
+      els.resultStepCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ==========================================
+    // 5. 복사 기능 및 원클릭 대표 이미지 생성
+    // ==========================================
+    // 네이버 스마트에디터는 class/외부 CSS를 버리므로 인라인 스타일을 직접 입힘
+    function applyInlineStyles(root) {
+      const css = {
+        h1: 'font-size:24px;font-weight:700;margin:0 0 16px;color:#0f172a;',
+        h2: 'font-size:20px;font-weight:700;margin:28px 0 10px;color:#1e293b;border-left:4px solid #10b981;padding-left:10px;',
+        h3: 'font-size:17px;font-weight:700;margin:20px 0 8px;color:#334155;',
+        p: 'font-size:15px;line-height:1.8;margin:0 0 14px;color:#334155;',
+        ul: 'margin:0 0 14px 20px;padding:0;',
+        ol: 'margin:0 0 14px 20px;padding:0;',
+        li: 'font-size:15px;line-height:1.7;margin-bottom:4px;color:#334155;',
+        table: 'width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;',
+        th: 'border:1px solid #cbd5e1;padding:8px 10px;background:#f1f5f9;font-weight:700;text-align:left;color:#0f172a;',
+        td: 'border:1px solid #cbd5e1;padding:8px 10px;text-align:left;color:#334155;',
+        blockquote: 'border-left:4px solid #94a3b8;background:#f8fafc;padding:10px 14px;margin:14px 0;color:#475569;',
+        strong: 'font-weight:700;color:#0f172a;',
+        a: 'color:#047857;text-decoration:underline;'
+      };
+      root.querySelectorAll(Object.keys(css).join(',')).forEach(el => {
+        el.style.cssText = css[el.tagName.toLowerCase()] + (el.style.cssText || '');
+      });
+      if (root.tagName && css[root.tagName.toLowerCase()]) root.style.cssText = css[root.tagName.toLowerCase()];
+    }
+
+    // 네이버 블로그 스마트에디터용 서식 유지(HTML) 복사
+    els.copyRichPostBtn.addEventListener('click', () => {
+      if (!appState.postResult) return;
+      const tagsLine = (appState.postResult.hashtags || [])
+        .map(t => t.startsWith('#') ? t : `#${t.replace(/\s+/g, '')}`)
+        .join(' ');
+
+      const container = document.createElement('div');
+      container.style.position = 'fixed';
+      container.style.left = '-9999px';
+      container.style.background = '#ffffff';
+      container.style.color = '#111827';
+
+      const h1 = document.createElement('h1');
+      h1.textContent = appState.postResult.title;   // 텍스트로 삽입(HTML 이스케이프)
+      const bodyWrap = document.createElement('div');
+      bodyWrap.innerHTML = els.postBodyRendered.innerHTML;
+      const tagsP = document.createElement('p');
+      tagsP.textContent = tagsLine;
+      container.append(h1, bodyWrap, tagsP);
+      applyInlineStyles(container);
+      document.body.appendChild(container);
+
+      const range = document.createRange();
+      range.selectNodeContents(container);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+
+      try {
+        document.execCommand('copy');
+        showToast('네이버 블로그용 서식(제목·표·소제목)이 복사되었습니다! 바로 붙여넣기(Ctrl+V) 하세요.');
+      } catch (err) {
+        showToast('서식 복사에 실패했습니다. 텍스트 복사를 이용해 주세요.');
+      } finally {
+        selection.removeAllRanges();
+        document.body.removeChild(container);
+      }
+    });
+
+    els.copyPostBtn.addEventListener('click', () => {
+      if (!appState.postResult) return;
+      const tagsLine = (appState.postResult.hashtags || [])
+        .map(t => t.startsWith('#') ? t : `#${t.replace(/\s+/g, '')}`)
+        .join(' ');
+      const fullText = `${appState.postResult.title}\n\n${appState.postResult.markdownBody}\n\n${tagsLine}`;
+      copyToClipboard(fullText, '제목·본문·해시태그 텍스트가 복사되었습니다.');
+    });
+
+    els.copyThumbTextBtn.addEventListener('click', () => {
+      if (!appState.postResult) return;
+      copyToClipboard(appState.postResult.thumbnailCopy, '썸네일 문구가 복사되었습니다.');
+    });
+
+    els.copyHashtagsBtn.addEventListener('click', () => {
+      if (!appState.postResult) return;
+      const tagsLine = (appState.postResult.hashtags || [])
+        .map(t => t.startsWith('#') ? t : `#${t.replace(/\s+/g, '')}`)
+        .join(' ');
+      copyToClipboard(tagsLine, '해시태그가 복사되었습니다.');
+    });
+
+    els.copyImagePromptBtn.addEventListener('click', () => {
+      if (!appState.postResult) return;
+      copyToClipboard(appState.postResult.imagePrompt, '이미지 생성 프롬프트가 복사되었습니다.');
+    });
+
+    // 이미지 생성 (gemini-3.1-flash-lite-image 활용)
+    els.generateImageBtn.addEventListener('click', async () => {
+      if (!appState.postResult || !appState.postResult.imagePrompt) return;
+
+      els.generatedImageWrapper.classList.remove('hidden');
+      els.imagePreviewBox.classList.add('hidden');
+      els.imageLoadingBox.classList.remove('hidden');
+      els.generateImageBtn.disabled = true;
+
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{
+            parts: [{
+              text: `${appState.postResult.imagePrompt}. Clean editorial blog cover photography/illustration, high quality, no text or watermarks.`
+            }]
+          }],
+          generationConfig: {
+            responseModalities: ['TEXT', 'IMAGE']
+          }
+        };
+
+        const result = await fetchWithRetry(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+        if (!base64Data) throw new Error("이미지 데이터를 받지 못했습니다.");
+
+        const imageUrl = `data:image/png;base64,${base64Data}`;
+        els.generatedImgEl.src = imageUrl;
+        els.downloadImgLink.href = imageUrl;
+
+        els.imageLoadingBox.classList.add('hidden');
+        els.imagePreviewBox.classList.remove('hidden');
+        showToast('대표 이미지가 생성되었습니다!');
+      } catch (err) {
+        els.imageLoadingBox.classList.add('hidden');
+        els.generatedImageWrapper.classList.add('hidden');
+        showToast('이미지 생성 중 오류가 발생했습니다. 프롬프트를 복사해 이용해 보세요.');
+      } finally {
+        els.generateImageBtn.disabled = false;
+      }
+    });
+
+    // 새 글 시작 초기화
+    els.resetAllBtn.addEventListener('click', () => {
+      appState.titleAnalysis = null;
+      appState.postResult = null;
+      els.titleStepCard.classList.add('hidden');
+      els.resultStepCard.classList.add('hidden');
+      els.loadingCard.classList.add('hidden');
+      els.emptyStateCard.classList.remove('hidden');
+      updateStepper(1);
+      showToast('새 글을 작성할 수 있도록 초기화되었습니다.');
+    });
+  </script>
+</body>
+</html>
