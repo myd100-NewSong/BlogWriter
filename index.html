@@ -79,6 +79,15 @@
         <button id="apiKeyClearBtn" type="button" class="px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition">삭제</button>
       </div>
     </div>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-2 flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-amber-900">
+      <label for="textModelInput" class="font-semibold shrink-0">텍스트 모델</label>
+      <input id="textModelInput" type="text" autocomplete="off" placeholder="예: gemini-2.5-flash"
+        class="sm:w-64 px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none">
+      <label class="inline-flex items-center gap-1.5 sm:ml-3">
+        <input id="useSearchChk" type="checkbox" class="rounded border-amber-400">
+        구글 검색 연동 사용 (끄면 호출 한도 부담이 줄지만 최신 근거가 약해집니다)
+      </label>
+    </div>
     <p class="max-w-6xl mx-auto px-4 sm:px-6 pb-2 text-[11px] text-amber-800">키는 이 기기의 브라우저에만 저장되며 코드나 GitHub에는 올라가지 않습니다. 공용 기기에서는 사용 후 삭제하세요.</p>
   </div>
 
@@ -418,7 +427,13 @@
     // 1. 전역 상태 및 초기화
     // ==========================================
     const API_KEY_STORAGE = 'blog_studio_api_key';
-    const TEXT_MODEL = 'gemini-3-flash-preview';        // 404 오류 시 사용 가능한 모델명으로 교체
+    const DEFAULT_TEXT_MODEL = 'gemini-3-flash-preview';
+    let TEXT_MODEL = DEFAULT_TEXT_MODEL;   // 상단 [API 키] 패널에서 바꿀 수 있음
+    let useSearch = true;                  // 구글 검색 연동 사용 여부
+    try {
+      TEXT_MODEL = localStorage.getItem('blog_studio_text_model') || DEFAULT_TEXT_MODEL;
+      useSearch = localStorage.getItem('blog_studio_use_search') !== 'off';
+    } catch (e) {}
     const IMAGE_MODEL = 'gemini-3.1-flash-lite-image';  // 404 오류 시 사용 가능한 모델명으로 교체
     let apiKey = '';
     try { apiKey = localStorage.getItem(API_KEY_STORAGE) || ''; } catch (e) {}
@@ -607,14 +622,24 @@
     document.getElementById('apiKeyBtn').addEventListener('click', () => {
       document.getElementById('apiKeyPanel').classList.toggle('hidden');
     });
+    document.getElementById('textModelInput').value = TEXT_MODEL;
+    document.getElementById('useSearchChk').checked = useSearch;
     document.getElementById('apiKeySaveBtn').addEventListener('click', () => {
       const v = document.getElementById('apiKeyInput').value.trim();
-      if (!v) { showToast('API 키를 입력해 주세요.'); return; }
-      apiKey = v;
-      try { localStorage.setItem(API_KEY_STORAGE, v); } catch (e) {}
+      if (!v && !apiKey) { showToast('API 키를 입력해 주세요.'); return; }
+      if (v) {
+        apiKey = v;
+        try { localStorage.setItem(API_KEY_STORAGE, v); } catch (e) {}
+      }
+      TEXT_MODEL = document.getElementById('textModelInput').value.trim() || DEFAULT_TEXT_MODEL;
+      useSearch = document.getElementById('useSearchChk').checked;
+      try {
+        localStorage.setItem('blog_studio_text_model', TEXT_MODEL);
+        localStorage.setItem('blog_studio_use_search', useSearch ? 'on' : 'off');
+      } catch (e) {}
       document.getElementById('apiKeyInput').value = '';
       document.getElementById('apiKeyPanel').classList.add('hidden');
-      showToast('API 키가 이 브라우저에 저장되었습니다.');
+      showToast('설정이 저장되었습니다. (모델: ' + TEXT_MODEL + ', 검색 ' + (useSearch ? '사용' : '끔') + ')');
     });
     document.getElementById('apiKeyClearBtn').addEventListener('click', () => {
       apiKey = '';
@@ -810,7 +835,7 @@
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
         const payload = {
           contents: [{ parts: [{ text: userPrompt }] }],
-          tools: [{ google_search: {} }],
+          ...(useSearch ? { tools: [{ google_search: {} }] } : {}),
           systemInstruction: { parts: [{ text: systemPrompt }] }
         };
 
@@ -941,7 +966,7 @@
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
         const payload = {
           contents: [{ parts: [{ text: userPrompt }] }],
-          tools: [{ google_search: {} }],
+          ...(useSearch ? { tools: [{ google_search: {} }] } : {}),
           systemInstruction: { parts: [{ text: systemPrompt }] }
         };
 
