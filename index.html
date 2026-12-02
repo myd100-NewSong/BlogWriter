@@ -820,7 +820,7 @@
           body: JSON.stringify(payload)
         });
 
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const rawText = (data?.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join('');
         if (!rawText) throw new Error("응답 텍스트가 비어 있습니다.");
 
         const parsed = extractJsonFromText(rawText);
@@ -833,7 +833,7 @@
       } catch (err) {
         els.loadingCard.classList.add('hidden');
         els.emptyStateCard.classList.remove('hidden');
-        showToast('분석 중 일시적인 오류가 발생했습니다. 다시 시도해 주세요.');
+        if (err.message !== 'NO_API_KEY') showToast('분석 실패: ' + describeError(err));
       } finally {
         els.analyzeTitlesBtn.disabled = false;
       }
@@ -952,7 +952,7 @@
         });
 
         const candidate = data?.candidates?.[0];
-        const rawText = candidate?.content?.parts?.[0]?.text;
+        const rawText = (candidate?.content?.parts || []).map(x => x.text || '').join('');
         if (!rawText) throw new Error("본문 응답이 비어 있습니다.");
 
         // 그라운딩 출처 추출
@@ -976,7 +976,7 @@
       } catch (err) {
         els.loadingCard.classList.add('hidden');
         els.titleStepCard.classList.remove('hidden');
-        showToast('본문 생성 중 오류가 발생했습니다. 다시 시도해 주세요.');
+        if (err.message !== 'NO_API_KEY') showToast('본문 생성 실패: ' + describeError(err));
       } finally {
         els.generatePostBtn.disabled = false;
       }
@@ -1161,7 +1161,7 @@
       } catch (err) {
         els.imageLoadingBox.classList.add('hidden');
         els.generatedImageWrapper.classList.add('hidden');
-        showToast('이미지 생성 중 오류가 발생했습니다. 프롬프트를 복사해 이용해 보세요.');
+        if (err.message !== 'NO_API_KEY') showToast('이미지 생성 실패: ' + describeError(err) + ' — 프롬프트를 복사해 이용해 보세요.');
       } finally {
         els.generateImageBtn.disabled = false;
       }
