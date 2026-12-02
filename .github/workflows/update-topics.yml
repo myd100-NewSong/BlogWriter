@@ -1,0 +1,35 @@
+name: Update topics
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-topics
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Fetch topics
+        run: node scripts/fetch-topics.mjs
+      - name: Commit if changed
+        run: |
+          if [ -n "$(git status --porcelain topics.json)" ]; then
+            git config user.name "topics-bot"
+            git config user.email "topics-bot@users.noreply.github.com"
+            git add topics.json
+            git commit -m "chore: update topics"
+            git push
+          else
+            echo "No changes"
+          fi
