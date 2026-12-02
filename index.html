@@ -187,6 +187,10 @@
             <button type="button" data-cat="스포츠·프로야구·축구" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">스포츠</button>
             <button type="button" data-cat="사회·생활·트렌드" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">사회·생활</button>
           </div>
+          <div class="flex items-center gap-2 pt-1 border-t border-indigo-200/70">
+            <button type="button" id="pannTalkBtn" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">💬 네이트판 인기 톡</button>
+            <span class="text-[11px] text-indigo-600">독자들이 지금 관심 갖는 화제 발견용</span>
+          </div>
           <div id="newsTopicsResult" class="space-y-1.5 text-xs"></div>
         </div>
 
@@ -685,8 +689,8 @@
             topicBtn.type = 'button';
             topicBtn.className = "w-full text-left p-2.5 rounded-lg bg-white hover:bg-indigo-600 hover:text-white border border-indigo-100 transition group";
             topicBtn.innerHTML = `
-              <div class="font-semibold text-slate-900 group-hover:text-white leading-snug">${item.headline}</div>
-              <div class="text-[11px] text-slate-500 group-hover:text-indigo-100 mt-0.5">${item.summary}</div>
+              <div class="font-semibold text-slate-900 group-hover:text-white leading-snug">${escHtml(item.headline)}</div>
+              <div class="text-[11px] text-slate-500 group-hover:text-indigo-100 mt-0.5">${escHtml(item.summary)}</div>
             `;
             topicBtn.addEventListener('click', () => {
               els.mainKeywordInput.value = item.headline;
@@ -700,6 +704,63 @@
           els.newsTopicsResult.innerHTML = `<div class="p-2.5 rounded-lg bg-white text-rose-600 border border-rose-100">뉴스 목록을 불러오지 못했습니다. 다시 눌러주세요.</div>`;
         }
       });
+    });
+
+    // HTML 이스케이프 (모델 응답을 innerHTML에 넣을 때 사용)
+    function escHtml(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // 네이트판 톡 인기글에서 독자 관심 화제 발견
+    document.getElementById('pannTalkBtn').addEventListener('click', async () => {
+      const targetDate = els.targetDateInput.value.trim();
+      els.newsTopicsResult.innerHTML = `
+        <div class="p-3 rounded-lg bg-white border border-indigo-100 text-indigo-700 flex items-center gap-2">
+          <span class="w-3.5 h-3.5 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></span>
+          <span>네이트판 톡 인기 화제를 불러오는 중...</span>
+        </div>`;
+      try {
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{ parts: [{ text: `${targetDate} 기준 https://pann.nate.com/talk 페이지의 '톡커들의 선택' 인기 순위를 읽고, 블로그 글감으로 쓸 만한 화제 5가지를 JSON으로만 출력하세요.
+규칙:
+- 페이지에서 실제로 확인한 글만 사용하고, 읽지 못했다면 {"topics":[]} 만 출력하세요. 추측해서 만들지 마세요.
+- 연예인·실존 인물에 대한 열애설, 학폭 등 확인되지 않은 의혹·루머성 글은 제외하세요.
+- headline은 원문 제목을 그대로 베끼지 말고, 블로그 키워드로 쓸 수 있게 중립적으로 다듬으세요.
+형식: {"topics":[{"headline":"화제 키워드","subKeywords":"서브키워드 3개","summary":"왜 관심을 받는지 1줄 (추천수·댓글수 등 확인된 수치 포함 가능)"}]}` }] }],
+          tools: [{ url_context: {} }, { google_search: {} }]
+        };
+        const data = await fetchWithRetry(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const rawText = (data?.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join('');
+        const parsed = extractJsonFromText(rawText);
+        const topics = parsed.topics || [];
+        els.newsTopicsResult.innerHTML = '';
+        if (!topics.length) {
+          els.newsTopicsResult.innerHTML = `<div class="p-2.5 rounded-lg bg-white text-amber-700 border border-amber-100">네이트판 페이지를 읽지 못했습니다. 판 화면의 인기 목록을 복사해서 아래 [기사 본문 붙여넣기] 칸에 넣어 주세요.</div>`;
+          return;
+        }
+        topics.forEach(item => {
+          const topicBtn = document.createElement('button');
+          topicBtn.type = 'button';
+          topicBtn.className = "w-full text-left p-2.5 rounded-lg bg-white hover:bg-indigo-600 hover:text-white border border-indigo-100 transition group";
+          topicBtn.innerHTML = `
+            <div class="font-semibold text-slate-900 group-hover:text-white leading-snug">${escHtml(item.headline)}</div>
+            <div class="text-[11px] text-slate-500 group-hover:text-indigo-100 mt-0.5">${escHtml(item.summary)}</div>`;
+          topicBtn.addEventListener('click', () => {
+            els.mainKeywordInput.value = item.headline || '';
+            els.subKeywordInput.value = item.subKeywords || '';
+            showToast('선택한 화제가 키워드에 입력되었습니다. 본문은 최신 보도·자료로 근거를 확인해 작성됩니다.');
+          });
+          els.newsTopicsResult.appendChild(topicBtn);
+        });
+      } catch (e) {
+        if (e.message === 'NO_API_KEY') return;
+        els.newsTopicsResult.innerHTML = `<div class="p-2.5 rounded-lg bg-white text-rose-600 border border-rose-100">네이트판 화제를 불러오지 못했습니다. 다시 눌러 보거나, 인기 목록을 [기사 본문 붙여넣기] 칸에 직접 붙여 넣어 주세요.</div>`;
+      }
     });
 
     // ==========================================
