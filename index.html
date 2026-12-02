@@ -193,12 +193,14 @@
             <button type="button" data-cat="경제·주식·부동산" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">경제</button>
             <button type="button" data-cat="IT·과학·AI·테크" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">IT·테크</button>
             <button type="button" data-cat="연예·방송·드라마" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">연예·방송</button>
-            <button type="button" data-cat="스포츠·프로야구·축구" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">스포츠</button>
             <button type="button" data-cat="사회·생활·트렌드" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">사회·생활</button>
+            <button type="button" data-cat="해외·미국" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">🇺🇸 미국</button>
+            <button type="button" data-cat="해외·유럽" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">🇪🇺 유럽</button>
           </div>
-          <div class="flex items-center gap-2 pt-1 border-t border-indigo-200/70">
+          <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-indigo-200/70">
             <button type="button" id="pannTalkBtn" data-cat="화제 검색어" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">🔥 화제 검색어</button>
-            <span class="text-[11px] text-indigo-600">지금 많이 검색되는 키워드 (API 호출 없음)</span>
+            <button type="button" id="ezmeBtn" data-cat="실시간 검색어(ezme)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">📊 실시간 검색어</button>
+            <span class="text-[11px] text-indigo-600">구글 트렌드 · ezme 순위 (API 호출 없음)</span>
           </div>
           <div id="newsTopicsResult" class="space-y-1.5 text-xs"></div>
         </div>
@@ -589,7 +591,11 @@
         try {
           const response = await fetch(url, options);
           if (!response.ok) {
+            let detail = '';
+            try { const j = await response.clone().json(); detail = (j && j.error && j.error.message) || ''; } catch (e2) {}
+            if (detail) console.error('Gemini API error', response.status, detail);
             const err = new Error(`HTTP ${response.status}`);
+            err.detail = detail;
             // 키 오류·잘못된 요청·모델 없음은 재시도해도 같으므로 즉시 중단
             err.noRetry = [400, 401, 403, 404, 429].includes(response.status);
             err.status = response.status;
@@ -681,9 +687,9 @@
     function describeError(e) {
       if (!e) return '알 수 없는 오류';
       if (e.message === 'NO_API_KEY') return 'API 키가 없습니다';
-      if (e.status === 400 || e.status === 403) return `API 키 오류 (HTTP ${e.status})`;
-      if (e.status === 404) return '모델명을 찾을 수 없음 (HTTP 404)';
-      if (e.status === 429) return '호출 한도 초과 (HTTP 429) — 1~2분 뒤 다시 시도';
+      if (e.status === 400 || e.status === 403) return `API 키 오류 (HTTP ${e.status})` + (e.detail ? ' — ' + e.detail.slice(0, 160) : '');
+      if (e.status === 404) return '모델명을 찾을 수 없음 (HTTP 404)' + (e.detail ? ' — ' + e.detail.slice(0, 160) : '');
+      if (e.status === 429) return '호출 한도 초과 (HTTP 429)' + (e.detail ? ' — ' + e.detail.slice(0, 160) : ' — 1~2분 뒤 다시 시도');
       if (e.status) return `서버 오류 (HTTP ${e.status})`;
       if (e instanceof SyntaxError) return '응답 형식을 해석하지 못함';
       return e.message || '알 수 없는 오류';
@@ -717,7 +723,8 @@
         const data = await res.json();
         const items = (data.categories && data.categories[category]) || [];
         if (!items.length) {
-          box.innerHTML = `<div class="p-2.5 rounded-lg bg-white text-amber-700 border border-amber-100">아직 수집된 소재가 없습니다. GitHub의 Actions 탭에서 'Update topics'를 한 번 실행한 뒤 다시 눌러 주세요.</div>`;
+          const note = data.notes && data.notes[category];
+          box.innerHTML = `<div class="p-2.5 rounded-lg bg-white text-amber-700 border border-amber-100">${note ? escHtml(note) : "아직 수집된 소재가 없습니다. GitHub의 Actions 탭에서 'Update topics'를 한 번 실행한 뒤 다시 눌러 주세요."}</div>`;
           return;
         }
         box.innerHTML = `<div class="text-[11px] text-indigo-700">마지막 수집: ${escHtml(timeAgo(data.updatedAt) || '확인 불가')}</div>`;
@@ -732,7 +739,7 @@
           btn.addEventListener('click', () => {
             els.mainKeywordInput.value = item.headline || '';
             els.subKeywordInput.value = '';
-            if (category !== '화제 검색어') els.topicInput.value = category;
+            if (!['화제 검색어', '실시간 검색어(ezme)'].includes(category)) els.topicInput.value = category;
             showToast('선택한 소재가 키워드에 입력되었습니다. 본문은 근거 자료를 검색해 작성됩니다.');
           });
           box.appendChild(btn);
@@ -746,6 +753,7 @@
       btn.addEventListener('click', () => loadFeedTopics(btn.dataset.cat));
     });
     document.getElementById('pannTalkBtn').addEventListener('click', e => loadFeedTopics(e.currentTarget.dataset.cat));
+    document.getElementById('ezmeBtn').addEventListener('click', e => loadFeedTopics(e.currentTarget.dataset.cat));
 
     // ==========================================
     // 3. Step 1 -> Step 2: 실시간 검색 의도 분석 & 제목 4선 추천
