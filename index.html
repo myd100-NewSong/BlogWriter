@@ -178,7 +178,7 @@
         <div id="newsFinderDrawer" class="hidden mb-4 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-indigo-900">분야별 최신 인기 이슈 불러오기</span>
-            <span class="text-[11px] text-indigo-600">클릭 시 키워드 자동 입력</span>
+            <span class="text-[11px] text-indigo-600">클릭 시 키워드 자동 입력 · API 호출 없음</span>
           </div>
           <div class="flex flex-wrap gap-1.5" id="newsCategoryBtns">
             <button type="button" data-cat="경제·주식·부동산" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">경제</button>
@@ -188,8 +188,8 @@
             <button type="button" data-cat="사회·생활·트렌드" class="news-cat-btn px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">사회·생활</button>
           </div>
           <div class="flex items-center gap-2 pt-1 border-t border-indigo-200/70">
-            <button type="button" id="pannTalkBtn" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">💬 네이트판 인기 톡</button>
-            <span class="text-[11px] text-indigo-600">독자들이 지금 관심 갖는 화제 발견용</span>
+            <button type="button" id="pannTalkBtn" data-cat="화제 검색어" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-slate-700 border border-indigo-200 text-xs font-medium transition">🔥 화제 검색어</button>
+            <span class="text-[11px] text-indigo-600">지금 많이 검색되는 키워드 (API 호출 없음)</span>
           </div>
           <div id="newsTopicsResult" class="space-y-1.5 text-xs"></div>
         </div>
@@ -652,62 +652,6 @@
       els.newsFinderDrawer.classList.toggle('hidden');
     });
 
-    document.querySelectorAll('.news-cat-btn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const category = btn.dataset.cat;
-        const targetDate = els.targetDateInput.value.trim();
-
-        els.newsTopicsResult.innerHTML = `
-          <div class="p-3 rounded-lg bg-white border border-indigo-100 text-indigo-700 flex items-center gap-2">
-            <span class="w-3.5 h-3.5 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></span>
-            <span>'${category}' 분야 최신 화제 뉴스를 불러오는 중...</span>
-          </div>
-        `;
-
-        try {
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
-          const payload = {
-            contents: [{
-              parts: [{
-                text: `${targetDate} 한국 네이버 뉴스 '${category}' 섹션에서 대중의 관심이 가장 높은 최신 화제 이슈 4가지를 검색해 JSON으로만 출력하세요.
-형식: {"topics":[{"headline":"기사/이슈 제목","subKeywords":"핵심 서브키워드 3개","summary":"1줄 팩트 요약"}]}`
-              }]
-            }],
-            tools: [{ google_search: {} }]
-          };
-
-          const data = await fetchWithRetry(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-
-          const rawText = (data?.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join('');
-          const parsed = extractJsonFromText(rawText);
-
-          els.newsTopicsResult.innerHTML = '';
-          (parsed.topics || []).forEach(item => {
-            const topicBtn = document.createElement('button');
-            topicBtn.type = 'button';
-            topicBtn.className = "w-full text-left p-2.5 rounded-lg bg-white hover:bg-indigo-600 hover:text-white border border-indigo-100 transition group";
-            topicBtn.innerHTML = `
-              <div class="font-semibold text-slate-900 group-hover:text-white leading-snug">${escHtml(item.headline)}</div>
-              <div class="text-[11px] text-slate-500 group-hover:text-indigo-100 mt-0.5">${escHtml(item.summary)}</div>
-            `;
-            topicBtn.addEventListener('click', () => {
-              els.mainKeywordInput.value = item.headline;
-              els.subKeywordInput.value = item.subKeywords || "";
-              els.topicInput.value = category;
-              showToast('선택한 뉴스 이슈가 키워드에 자동 입력되었습니다.');
-            });
-            els.newsTopicsResult.appendChild(topicBtn);
-          });
-        } catch (e) {
-          els.newsTopicsResult.innerHTML = `<div class="p-2.5 rounded-lg bg-white text-rose-600 border border-rose-100">뉴스 목록을 불러오지 못했습니다. (원인: ${escHtml(describeError(e))}) 다시 눌러주세요.</div>`;
-        }
-      });
-    });
-
     // 실패 원인을 사람이 읽을 수 있게 변환
     function describeError(e) {
       if (!e) return '알 수 없는 오류';
@@ -725,57 +669,58 @@
       return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    // 네이트판 톡 인기글에서 독자 관심 화제 발견
-    document.getElementById('pannTalkBtn').addEventListener('click', async () => {
-      const targetDate = els.targetDateInput.value.trim();
-      els.newsTopicsResult.innerHTML = `
+    // 뉴스 소재: GitHub Actions가 RSS에서 모아 둔 topics.json 을 읽음 (API 호출 없음)
+    function timeAgo(iso) {
+      if (!iso) return '';
+      const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+      if (isNaN(min) || min < 0) return '';
+      if (min < 60) return `${Math.max(min, 1)}분 전`;
+      if (min < 60 * 24) return `${Math.floor(min / 60)}시간 전`;
+      return `${Math.floor(min / 1440)}일 전`;
+    }
+
+    async function loadFeedTopics(category) {
+      const box = els.newsTopicsResult;
+      box.innerHTML = `
         <div class="p-3 rounded-lg bg-white border border-indigo-100 text-indigo-700 flex items-center gap-2">
           <span class="w-3.5 h-3.5 border-2 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></span>
-          <span>네이트판 톡 인기 화제를 불러오는 중...</span>
+          <span>'${escHtml(category)}' 소재를 불러오는 중...</span>
         </div>`;
       try {
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${apiKey}`;
-        const payload = {
-          contents: [{ parts: [{ text: `${targetDate} 기준 https://pann.nate.com/talk 페이지의 '톡커들의 선택' 인기 순위를 읽고, 블로그 글감으로 쓸 만한 화제 5가지를 JSON으로만 출력하세요.
-규칙:
-- 페이지에서 실제로 확인한 글만 사용하고, 읽지 못했다면 {"topics":[]} 만 출력하세요. 추측해서 만들지 마세요.
-- 연예인·실존 인물에 대한 열애설, 학폭 등 확인되지 않은 의혹·루머성 글은 제외하세요.
-- headline은 원문 제목을 그대로 베끼지 말고, 블로그 키워드로 쓸 수 있게 중립적으로 다듬으세요.
-형식: {"topics":[{"headline":"화제 키워드","subKeywords":"서브키워드 3개","summary":"왜 관심을 받는지 1줄 (추천수·댓글수 등 확인된 수치 포함 가능)"}]}` }] }],
-          tools: [{ url_context: {} }]
-        };
-        const data = await fetchWithRetry(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const rawText = (data?.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join('');
-        const parsed = extractJsonFromText(rawText);
-        const topics = parsed.topics || [];
-        els.newsTopicsResult.innerHTML = '';
-        if (!topics.length) {
-          els.newsTopicsResult.innerHTML = `<div class="p-2.5 rounded-lg bg-white text-amber-700 border border-amber-100">네이트판 페이지를 읽지 못했습니다. 판 화면의 인기 목록을 복사해서 아래 [기사 본문 붙여넣기] 칸에 넣어 주세요.</div>`;
+        const res = await fetch('topics.json?_=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const items = (data.categories && data.categories[category]) || [];
+        if (!items.length) {
+          box.innerHTML = `<div class="p-2.5 rounded-lg bg-white text-amber-700 border border-amber-100">아직 수집된 소재가 없습니다. GitHub의 Actions 탭에서 'Update topics'를 한 번 실행한 뒤 다시 눌러 주세요.</div>`;
           return;
         }
-        topics.forEach(item => {
-          const topicBtn = document.createElement('button');
-          topicBtn.type = 'button';
-          topicBtn.className = "w-full text-left p-2.5 rounded-lg bg-white hover:bg-indigo-600 hover:text-white border border-indigo-100 transition group";
-          topicBtn.innerHTML = `
+        box.innerHTML = `<div class="text-[11px] text-indigo-700">마지막 수집: ${escHtml(timeAgo(data.updatedAt) || '확인 불가')}</div>`;
+        items.forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = "w-full text-left p-2.5 rounded-lg bg-white hover:bg-indigo-600 hover:text-white border border-indigo-100 transition group";
+          const meta = [item.source, timeAgo(item.pubDate)].filter(Boolean).join(' · ');
+          btn.innerHTML = `
             <div class="font-semibold text-slate-900 group-hover:text-white leading-snug">${escHtml(item.headline)}</div>
-            <div class="text-[11px] text-slate-500 group-hover:text-indigo-100 mt-0.5">${escHtml(item.summary)}</div>`;
-          topicBtn.addEventListener('click', () => {
+            <div class="text-[11px] text-slate-500 group-hover:text-indigo-100 mt-0.5">${escHtml(item.summary || meta)}</div>`;
+          btn.addEventListener('click', () => {
             els.mainKeywordInput.value = item.headline || '';
-            els.subKeywordInput.value = item.subKeywords || '';
-            showToast('선택한 화제가 키워드에 입력되었습니다. 본문은 최신 보도·자료로 근거를 확인해 작성됩니다.');
+            els.subKeywordInput.value = '';
+            if (category !== '화제 검색어') els.topicInput.value = category;
+            showToast('선택한 소재가 키워드에 입력되었습니다. 본문은 근거 자료를 검색해 작성됩니다.');
           });
-          els.newsTopicsResult.appendChild(topicBtn);
+          box.appendChild(btn);
         });
       } catch (e) {
-        if (e.message === 'NO_API_KEY') return;
-        els.newsTopicsResult.innerHTML = `<div class="p-2.5 rounded-lg bg-white text-rose-600 border border-rose-100">네이트판 화제를 불러오지 못했습니다. (원인: ${escHtml(describeError(e))}) 다시 눌러 보거나, 인기 목록을 [기사 본문 붙여넣기] 칸에 직접 붙여 넣어 주세요.</div>`;
+        box.innerHTML = `<div class="p-2.5 rounded-lg bg-white text-rose-600 border border-rose-100">소재 파일(topics.json)을 읽지 못했습니다. 이 앱은 GitHub Pages 같은 웹 주소에서 열어야 하며, 같은 저장소에 topics.json이 있어야 합니다. (${escHtml(e.message)})</div>`;
       }
+    }
+
+    document.querySelectorAll('.news-cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => loadFeedTopics(btn.dataset.cat));
     });
+    document.getElementById('pannTalkBtn').addEventListener('click', e => loadFeedTopics(e.currentTarget.dataset.cat));
 
     // ==========================================
     // 3. Step 1 -> Step 2: 실시간 검색 의도 분석 & 제목 4선 추천
