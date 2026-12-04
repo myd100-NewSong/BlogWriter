@@ -47,7 +47,7 @@
           B
         </div>
         <div class="min-w-0">
-          <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">블로그 올인원 AI 글쓰기 <span class="ml-1 align-middle text-[11px] font-medium text-slate-400">v0.3</span></h1>
+          <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">블로그 올인원 AI 글쓰기 <span class="ml-1 align-middle text-[11px] font-medium text-slate-400">v0.4</span></h1>
           <p class="text-xs text-slate-500 hidden sm:block">페르소나 · 기사 링크 분석 · 실시간 검색 의도 · 근거 기반 본문</p>
         </div>
       </div>
@@ -61,7 +61,7 @@
         </span>
         <button id="currentModelBadge" type="button" title="클릭하여 모델 변경"
           class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
-          gemini-2.5-flash
+          gemini-3.5-flash-lite
         </button>
         <button id="apiKeyBtn" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
           API 키 · 모델
@@ -86,24 +86,28 @@
     </div>
     <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-amber-900">
       <label for="textModelSelect" class="font-semibold shrink-0 w-20">텍스트 모델</label>
-      <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1">
+      <div class="flex flex-wrap items-center gap-2 flex-1">
         <select id="textModelSelect"
-          class="sm:w-80 px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm font-medium text-slate-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none">
-          <option value="gemini-2.5-flash">gemini-2.5-flash (추천 · 균형/안정적)</option>
-          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (빠른 응답 · 무료 한도 넉넉)</option>
-          <option value="gemini-3-flash-preview">gemini-3-flash-preview (최신 프리뷰 · 한도 주의)</option>
-          <option value="gemini-2.5-pro">gemini-2.5-pro (고품질 심층 분석)</option>
+          class="w-full sm:w-80 px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm font-medium text-slate-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (추천 · 최신 경량/빠른 응답)</option>
+          <option value="gemini-3-flash-preview">gemini-3-flash-preview (최신 프리뷰)</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro</option>
           <option value="__custom__">직접 입력...</option>
         </select>
-        <input id="textModelCustomInput" type="text" autocomplete="off" placeholder="모델명 직접 입력 (예: gemini-2.5-flash)"
+        <button id="refreshModelsBtn" type="button"
+          class="px-3 py-2 text-xs font-semibold text-amber-900 bg-white hover:bg-amber-100 border border-amber-300 rounded-lg transition shrink-0">
+          내 키 모델 불러오기
+        </button>
+        <input id="textModelCustomInput" type="text" autocomplete="off" placeholder="모델명 직접 입력 (예: gemini-3.5-flash-lite)"
           class="hidden sm:w-64 px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none">
-        <label class="inline-flex items-center gap-1.5 sm:ml-2 cursor-pointer select-none">
+        <label class="inline-flex items-center gap-1.5 sm:ml-1 cursor-pointer select-none">
           <input id="useSearchChk" type="checkbox" class="rounded border-amber-400">
           <span>구글 검색 연동 (기사 본문 불러온 뒤엔 꺼도 작성 가능)</span>
         </label>
       </div>
     </div>
-    <p class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 text-[11px] text-amber-800">키는 이 기기의 브라우저에만 저장되며 코드나 GitHub에는 올라가지 않습니다. 429 한도 오류 시 <strong>gemini-2.5-flash-lite</strong> 선택 또는 검색 연동 해제를 권장합니다.</p>
+    <p id="modelLoadHint" class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 text-[11px] text-amber-800">키는 이 기기의 브라우저에만 저장됩니다. <strong>내 키 모델 불러오기</strong>를 누르면 현재 API 키에서 사용 가능한 모델 목록을 자동으로 채워줍니다.</p>
   </div>
 
   <!-- 진행 단계 스텝퍼 -->
@@ -455,9 +459,9 @@
 
   <!-- 토스트 알림 메시지 (alert 대신 사용) -->
   <div id="toastNotification" class="fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-lg z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
-    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-start gap-2.5 border border-slate-700">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-start gap-2.5 border border-slate-700 w-full">
       <span class="w-2 h-2 rounded-full bg-emerald-400 mt-1.5 shrink-0"></span>
-      <span id="toastMessage" class="break-words leading-relaxed">알림 메시지</span>
+      <span id="toastMessage" class="min-w-0 flex-1 break-words leading-relaxed">알림 메시지</span>
     </div>
   </div>
 
@@ -466,11 +470,17 @@
     // 1. 전역 상태 및 초기화
     // ==========================================
     const API_KEY_STORAGE = 'blog_studio_api_key';
-    const DEFAULT_TEXT_MODEL = 'gemini-2.5-flash';
+    const DEFAULT_TEXT_MODEL = 'gemini-3.5-flash-lite';
     let TEXT_MODEL = DEFAULT_TEXT_MODEL;   // 상단 [API 키 · 모델] 패널에서 선택 가능
     let useSearch = true;                  // 구글 검색 연동 사용 여부
     try {
-      TEXT_MODEL = localStorage.getItem('blog_studio_text_model') || DEFAULT_TEXT_MODEL;
+      const savedModel = localStorage.getItem('blog_studio_text_model');
+      if (savedModel === 'gemini-2.5-flash-lite') {
+        TEXT_MODEL = DEFAULT_TEXT_MODEL;
+        localStorage.setItem('blog_studio_text_model', DEFAULT_TEXT_MODEL);
+      } else if (savedModel) {
+        TEXT_MODEL = savedModel;
+      }
       useSearch = localStorage.getItem('blog_studio_use_search') !== 'off';
     } catch (e) {}
     const IMAGE_MODEL = 'gemini-3.1-flash-lite-image';  // 404 오류 시 사용 가능한 모델명으로 교체
@@ -485,6 +495,7 @@
         age: "40대",
         tone: "친근한 전문가형 (해요체, 핵심 위주, 객관적 근거와 공감의 조화)"
       },
+      modelsLoaded: false,
       lastFetchedUrl: '',
       titleAnalysis: null,
       selectedTitleIndex: 1, // 기본 2번(추천) 선택
@@ -515,6 +526,8 @@
 
       textModelSelect: document.getElementById('textModelSelect'),
       textModelCustomInput: document.getElementById('textModelCustomInput'),
+      refreshModelsBtn: document.getElementById('refreshModelsBtn'),
+      modelLoadHint: document.getElementById('modelLoadHint'),
       currentModelBadge: document.getElementById('currentModelBadge'),
       searchStatusBadge: document.getElementById('searchStatusBadge'),
       searchStatusDot: document.getElementById('searchStatusDot'),
@@ -589,6 +602,76 @@
       }
     }
 
+    // 현재 API 키로 실제 호출 가능한 generateContent 모델 목록 조회
+    async function loadAvailableModels({ silent = false, suggestModel = '' } = {}) {
+      const keyToUse = document.getElementById('apiKeyInput').value.trim() || apiKey;
+      if (!keyToUse) {
+        if (!silent) showToast('API 키를 입력한 뒤 모델 목록을 불러와 주세요.');
+        return;
+      }
+
+      els.refreshModelsBtn.disabled = true;
+      els.refreshModelsBtn.textContent = '조회 중...';
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(keyToUse)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const models = (data.models || [])
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => ({
+            id: String(m.name || '').replace(/^models\//, ''),
+            displayName: m.displayName || ''
+          }))
+          .filter(m => m.id && !/embedding|aqa|imagen|veo|lyria|tts|native-audio|live|computer-use|image/i.test(m.id));
+
+        if (!models.length) {
+          if (!silent) showToast('사용 가능한 텍스트 모델을 찾지 못했습니다.');
+          return;
+        }
+
+        // 최신/경량/안정 모델이 위쪽에 오도록 정렬
+        const score = id => {
+          if (id === 'gemini-3.5-flash-lite') return 0;
+          if (/flash-lite/i.test(id)) return 1;
+          if (/^gemini-3/i.test(id) && /flash/i.test(id)) return 2;
+          if (/flash/i.test(id)) return 3;
+          if (/pro/i.test(id)) return 4;
+          return 5;
+        };
+        models.sort((a, b) => score(a.id) - score(b.id) || b.id.localeCompare(a.id));
+
+        els.textModelSelect.innerHTML = '';
+        models.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          const tag = m.id === 'gemini-3.5-flash-lite' ? ' (추천)' : '';
+          opt.textContent = m.displayName && m.displayName !== m.id
+            ? `${m.id}${tag} — ${m.displayName}`
+            : `${m.id}${tag}`;
+          els.textModelSelect.appendChild(opt);
+        });
+        const customOpt = document.createElement('option');
+        customOpt.value = '__custom__';
+        customOpt.textContent = '직접 입력...';
+        els.textModelSelect.appendChild(customOpt);
+
+        const targetToSelect = (suggestModel && models.some(m => m.id === suggestModel))
+          ? suggestModel
+          : (models.some(m => m.id === TEXT_MODEL) ? TEXT_MODEL : models[0].id);
+
+        syncModelSelectUI(targetToSelect);
+        appState.modelsLoaded = true;
+        els.modelLoadHint.innerHTML = `내 API 키에서 사용 가능한 <strong>${models.length}개</strong> 모델을 불러왔습니다. 목록에서 선택 후 <strong>저장</strong>을 눌러주세요.`;
+        if (!silent) showToast(`사용 가능한 모델 ${models.length}개를 불러왔습니다.`);
+      } catch (e) {
+        if (!silent) showToast('모델 목록을 불러오지 못했습니다. API 키를 확인해 주세요.');
+      } finally {
+        els.refreshModelsBtn.disabled = false;
+        els.refreshModelsBtn.textContent = '내 키 모델 불러오기';
+      }
+    }
+
     // 페이지 로드 시 오늘 날짜 세팅 및 저장된 페르소나 불러오기
     window.addEventListener('DOMContentLoaded', () => {
       const now = new Date();
@@ -622,7 +705,7 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         els.toastNotification.classList.add('translate-y-24', 'opacity-0');
-      }, 3600);
+      }, 4200);
     }
 
     // iframe 환경 호환 클립보드 복사 함수
@@ -743,10 +826,15 @@
             showToast('API 키가 올바르지 않거나 권한이 없습니다. 키를 확인해 주세요.');
           } else if (err.status === 429) {
             openApiKeyPanel();
-            showToast('호출 한도 초과(429) — 모델을 gemini-2.5-flash-lite로 바꾸거나 검색 연동을 끄고 다시 시도해 보세요.');
+            loadAvailableModels({ silent: true });
+            showToast('호출 한도 초과(429) — 다른 모델(예: gemini-3.5-flash-lite)을 선택하거나 검색 연동을 끄고 다시 시도해 보세요.');
           } else if (err.status === 404) {
+            const suggested = (err.detail || '').match(/use\s+models\/([a-zA-Z0-9._-]+)/i)?.[1] || '';
             openApiKeyPanel();
-            showToast('모델을 찾을 수 없습니다. [API 키 · 모델] 패널에서 다른 모델을 선택해 주세요.');
+            loadAvailableModels({ silent: true, suggestModel: suggested });
+            showToast(suggested
+              ? `기존 모델이 종료되었습니다. 추천 모델(${suggested})을 선택 후 [저장]을 눌러주세요.`
+              : '모델을 찾을 수 없습니다. [API 키 · 모델]에서 사용 가능한 모델을 선택해 주세요.');
           }
           throw err;
         }
@@ -757,13 +845,21 @@
     // API 키 & 모델 설정 패널
     function openApiKeyPanel() {
       document.getElementById('apiKeyPanel').classList.remove('hidden');
+      if (apiKey && !appState.modelsLoaded) {
+        loadAvailableModels({ silent: true });
+      }
     }
-    document.getElementById('apiKeyBtn').addEventListener('click', () => {
-      document.getElementById('apiKeyPanel').classList.toggle('hidden');
-    });
-    els.currentModelBadge.addEventListener('click', () => {
-      document.getElementById('apiKeyPanel').classList.toggle('hidden');
-    });
+    function toggleApiKeyPanel() {
+      const panel = document.getElementById('apiKeyPanel');
+      const willOpen = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden');
+      if (willOpen && apiKey && !appState.modelsLoaded) {
+        loadAvailableModels({ silent: true });
+      }
+    }
+    document.getElementById('apiKeyBtn').addEventListener('click', toggleApiKeyPanel);
+    els.currentModelBadge.addEventListener('click', toggleApiKeyPanel);
+    els.refreshModelsBtn.addEventListener('click', () => loadAvailableModels({ silent: false }));
     els.textModelSelect.addEventListener('change', () => {
       if (els.textModelSelect.value === '__custom__') {
         els.textModelCustomInput.classList.remove('hidden');
@@ -778,6 +874,7 @@
       if (!v && !apiKey) { showToast('API 키를 입력해 주세요.'); return; }
       if (v) {
         apiKey = v;
+        appState.modelsLoaded = false;
         try { localStorage.setItem(API_KEY_STORAGE, v); } catch (e) {}
       }
       const selectedModel = els.textModelSelect.value === '__custom__'
@@ -798,6 +895,7 @@
     });
     document.getElementById('apiKeyClearBtn').addEventListener('click', () => {
       apiKey = '';
+      appState.modelsLoaded = false;
       try { localStorage.removeItem(API_KEY_STORAGE); } catch (e) {}
       document.getElementById('apiKeyInput').value = '';
       showToast('저장된 API 키를 삭제했습니다.');
@@ -954,9 +1052,9 @@
     function describeError(e) {
       if (!e) return '알 수 없는 오류';
       if (e.message === 'NO_API_KEY') return 'API 키가 없습니다';
-      if (e.status === 400 || e.status === 403) return `API 키 또는 요청 오류 (HTTP ${e.status})` + (e.detail ? ' — ' + e.detail.slice(0, 160) : '');
-      if (e.status === 404) return '모델명을 찾을 수 없음 (HTTP 404)' + (e.detail ? ' — ' + e.detail.slice(0, 160) : '');
-      if (e.status === 429) return '호출 한도 초과 (HTTP 429) — 상단 [API 키 · 모델]에서 gemini-2.5-flash-lite 선택 또는 검색 연동을 끄고 시도해 보세요.';
+      if (e.status === 400 || e.status === 403) return `API 키 또는 요청 오류 (HTTP ${e.status})` + (e.detail ? ' — ' + e.detail.slice(0, 180) : '');
+      if (e.status === 404) return '모델명을 찾을 수 없음 (HTTP 404)' + (e.detail ? ' — ' + e.detail.slice(0, 180) : '');
+      if (e.status === 429) return '호출 한도 초과 (HTTP 429) — 상단 [API 키 · 모델]에서 다른 모델을 선택하거나 검색 연동을 끄고 시도해 보세요.';
       if (e.status) return `서버 오류 (HTTP ${e.status})`;
       if (e instanceof SyntaxError) return '응답 형식을 해석하지 못함';
       return e.message || '알 수 없는 오류';
@@ -1160,7 +1258,6 @@ ${referenceArticle || "없음 (URL 컨텍스트 및 실시간 검색으로 기�
 }`;
 
       try {
-        // 이미 기사 원문 추출에 성공했다면 url_context 중복 호출을 생략해 토큰·할당량 소모 방지
         const data = await callGeminiWithTools({
           contents: [{ parts: [{ text: userPrompt }] }],
           systemInstruction: { parts: [{ text: systemPrompt }] }
@@ -1182,7 +1279,9 @@ ${referenceArticle || "없음 (URL 컨텍스트 및 실시간 검색으로 기�
       } catch (err) {
         els.loadingCard.classList.add('hidden');
         els.emptyStateCard.classList.remove('hidden');
-        if (err.message !== 'NO_API_KEY') showToast('분석 실패: ' + describeError(err));
+        if (err.message !== 'NO_API_KEY' && err.status !== 404 && err.status !== 429) {
+          showToast('분석 실패: ' + describeError(err));
+        }
       } finally {
         els.analyzeTitlesBtn.disabled = false;
       }
@@ -1341,7 +1440,9 @@ ${referenceArticle || "없음 (URL 컨텍스트 및 검색 결과 참고)"}
       } catch (err) {
         els.loadingCard.classList.add('hidden');
         els.titleStepCard.classList.remove('hidden');
-        if (err.message !== 'NO_API_KEY') showToast('본문 생성 실패: ' + describeError(err));
+        if (err.message !== 'NO_API_KEY' && err.status !== 404 && err.status !== 429) {
+          showToast('본문 생성 실패: ' + describeError(err));
+        }
       } finally {
         els.generatePostBtn.disabled = false;
       }
