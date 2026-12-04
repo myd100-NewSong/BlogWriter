@@ -41,25 +41,30 @@
 
   <!-- 상단 네비게이션 헤더 -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-lg shadow-sm shrink-0">
           B
         </div>
-        <div>
-          <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">블로그 올인원 AI 글쓰기 <span class="ml-1 align-middle text-[11px] font-medium text-slate-400">v0.2</span></h1>
+        <div class="min-w-0">
+          <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">블로그 올인원 AI 글쓰기 <span class="ml-1 align-middle text-[11px] font-medium text-slate-400">v0.3</span></h1>
           <p class="text-xs text-slate-500 hidden sm:block">페르소나 · 기사 링크 분석 · 실시간 검색 의도 · 근거 기반 본문</p>
         </div>
       </div>
 
       <!-- 상단 상태/초기화 버튼 -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <span id="searchStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
           <span id="searchStatusDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span id="searchStatusLabel">실시간 검색 연동</span>
+          <span id="searchStatusLabel" class="hidden sm:inline">실시간 검색 연동</span>
+          <span id="searchStatusShort" class="sm:hidden">검색 ON</span>
         </span>
+        <button id="currentModelBadge" type="button" title="클릭하여 모델 변경"
+          class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
+          gemini-2.5-flash
+        </button>
         <button id="apiKeyBtn" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
-          API 키
+          API 키 · 모델
         </button>
         <button id="resetAllBtn" type="button" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
           새 글 시작
@@ -68,27 +73,37 @@
     </div>
   </header>
 
-  <!-- Gemini API 키 입력 패널 (키는 이 브라우저의 localStorage에만 저장됩니다) -->
+  <!-- Gemini API 키 & 모델 설정 패널 (키는 이 브라우저의 localStorage에만 저장됩니다) -->
   <div id="apiKeyPanel" class="hidden bg-amber-50 border-b border-amber-200">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center gap-2">
-      <label for="apiKeyInput" class="text-xs font-semibold text-amber-900 shrink-0">Gemini API 키</label>
-      <input id="apiKeyInput" type="password" autocomplete="off" placeholder="AIza... (Google AI Studio에서 발급)"
+      <label for="apiKeyInput" class="text-xs font-semibold text-amber-900 shrink-0 w-20">Gemini API 키</label>
+      <input id="apiKeyInput" type="password" autocomplete="off" placeholder="AIza... (새 키로 바꿀 때만 입력, 기존 키 유지 시 비워두세요)"
         class="flex-1 px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none">
       <div class="flex gap-2">
-        <button id="apiKeySaveBtn" type="button" class="px-3 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">저장</button>
-        <button id="apiKeyClearBtn" type="button" class="px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition">삭제</button>
+        <button id="apiKeySaveBtn" type="button" class="px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">저장</button>
+        <button id="apiKeyClearBtn" type="button" class="px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg transition">키 삭제</button>
       </div>
     </div>
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-2 flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-amber-900">
-      <label for="textModelInput" class="font-semibold shrink-0">텍스트 모델</label>
-      <input id="textModelInput" type="text" autocomplete="off" placeholder="예: gemini-2.5-flash"
-        class="sm:w-64 px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none">
-      <label class="inline-flex items-center gap-1.5 sm:ml-3">
-        <input id="useSearchChk" type="checkbox" class="rounded border-amber-400">
-        구글 검색 연동 사용 (끄면 호출 한도 부담이 줄지만 최신 근거가 약해집니다)
-      </label>
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-amber-900">
+      <label for="textModelSelect" class="font-semibold shrink-0 w-20">텍스트 모델</label>
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1">
+        <select id="textModelSelect"
+          class="sm:w-80 px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm font-medium text-slate-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (추천 · 균형/안정적)</option>
+          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (빠른 응답 · 무료 한도 넉넉)</option>
+          <option value="gemini-3-flash-preview">gemini-3-flash-preview (최신 프리뷰 · 한도 주의)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro (고품질 심층 분석)</option>
+          <option value="__custom__">직접 입력...</option>
+        </select>
+        <input id="textModelCustomInput" type="text" autocomplete="off" placeholder="모델명 직접 입력 (예: gemini-2.5-flash)"
+          class="hidden sm:w-64 px-3 py-2 rounded-lg border border-amber-300 bg-white text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none">
+        <label class="inline-flex items-center gap-1.5 sm:ml-2 cursor-pointer select-none">
+          <input id="useSearchChk" type="checkbox" class="rounded border-amber-400">
+          <span>구글 검색 연동 (기사 본문 불러온 뒤엔 꺼도 작성 가능)</span>
+        </label>
+      </div>
     </div>
-    <p class="max-w-6xl mx-auto px-4 sm:px-6 pb-2 text-[11px] text-amber-800">키는 이 기기의 브라우저에만 저장되며 코드나 GitHub에는 올라가지 않습니다. 공용 기기에서는 사용 후 삭제하세요.</p>
+    <p class="max-w-6xl mx-auto px-4 sm:px-6 pb-2.5 text-[11px] text-amber-800">키는 이 기기의 브라우저에만 저장되며 코드나 GitHub에는 올라가지 않습니다. 429 한도 오류 시 <strong>gemini-2.5-flash-lite</strong> 선택 또는 검색 연동 해제를 권장합니다.</p>
   </div>
 
   <!-- 진행 단계 스텝퍼 -->
@@ -439,10 +454,10 @@
   </main>
 
   <!-- 토스트 알림 메시지 (alert 대신 사용) -->
-  <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
-    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 border border-slate-700">
-      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-      <span id="toastMessage">알림 메시지</span>
+  <div id="toastNotification" class="fixed bottom-5 right-5 left-5 sm:left-auto sm:max-w-lg z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-start gap-2.5 border border-slate-700">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 mt-1.5 shrink-0"></span>
+      <span id="toastMessage" class="break-words leading-relaxed">알림 메시지</span>
     </div>
   </div>
 
@@ -451,8 +466,8 @@
     // 1. 전역 상태 및 초기화
     // ==========================================
     const API_KEY_STORAGE = 'blog_studio_api_key';
-    const DEFAULT_TEXT_MODEL = 'gemini-3-flash-preview';
-    let TEXT_MODEL = DEFAULT_TEXT_MODEL;   // 상단 [API 키] 패널에서 바꿀 수 있음
+    const DEFAULT_TEXT_MODEL = 'gemini-2.5-flash';
+    let TEXT_MODEL = DEFAULT_TEXT_MODEL;   // 상단 [API 키 · 모델] 패널에서 선택 가능
     let useSearch = true;                  // 구글 검색 연동 사용 여부
     try {
       TEXT_MODEL = localStorage.getItem('blog_studio_text_model') || DEFAULT_TEXT_MODEL;
@@ -498,9 +513,13 @@
       generatePostBtn: document.getElementById('generatePostBtn'),
       resetAllBtn: document.getElementById('resetAllBtn'),
 
+      textModelSelect: document.getElementById('textModelSelect'),
+      textModelCustomInput: document.getElementById('textModelCustomInput'),
+      currentModelBadge: document.getElementById('currentModelBadge'),
       searchStatusBadge: document.getElementById('searchStatusBadge'),
       searchStatusDot: document.getElementById('searchStatusDot'),
       searchStatusLabel: document.getElementById('searchStatusLabel'),
+      searchStatusShort: document.getElementById('searchStatusShort'),
 
       emptyStateCard: document.getElementById('emptyStateCard'),
       loadingCard: document.getElementById('loadingCard'),
@@ -542,15 +561,31 @@
       toastMessage: document.getElementById('toastMessage')
     };
 
-    function updateSearchStatusBadge() {
+    function updateHeaderBadges() {
       if (useSearch) {
         els.searchStatusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
         els.searchStatusDot.className = "w-2 h-2 rounded-full bg-emerald-500 animate-pulse";
         els.searchStatusLabel.textContent = "실시간 검색 연동";
+        els.searchStatusShort.textContent = "검색 ON";
       } else {
         els.searchStatusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200";
         els.searchStatusDot.className = "w-2 h-2 rounded-full bg-slate-400";
         els.searchStatusLabel.textContent = "검색 연동 꺼짐";
+        els.searchStatusShort.textContent = "검색 OFF";
+      }
+      els.currentModelBadge.textContent = TEXT_MODEL;
+    }
+
+    function syncModelSelectUI(modelName) {
+      const options = Array.from(els.textModelSelect.options).map(o => o.value);
+      if (options.includes(modelName) && modelName !== '__custom__') {
+        els.textModelSelect.value = modelName;
+        els.textModelCustomInput.classList.add('hidden');
+        els.textModelCustomInput.value = '';
+      } else {
+        els.textModelSelect.value = '__custom__';
+        els.textModelCustomInput.value = modelName;
+        els.textModelCustomInput.classList.remove('hidden');
       }
     }
 
@@ -559,7 +594,8 @@
       const now = new Date();
       const dateStr = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 기준`;
       els.targetDateInput.value = dateStr;
-      updateSearchStatusBadge();
+      syncModelSelectUI(TEXT_MODEL);
+      updateHeaderBadges();
 
       try {
         const saved = localStorage.getItem('blog_studio_persona');
@@ -582,11 +618,11 @@
     let toastTimer = null;
     function showToast(message) {
       els.toastMessage.textContent = message;
-      els.toastNotification.classList.remove('translate-y-20', 'opacity-0');
+      els.toastNotification.classList.remove('translate-y-24', 'opacity-0');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
-        els.toastNotification.classList.add('translate-y-20', 'opacity-0');
-      }, 3000);
+        els.toastNotification.classList.add('translate-y-24', 'opacity-0');
+      }, 3600);
     }
 
     // iframe 환경 호환 클립보드 복사 함수
@@ -637,7 +673,7 @@
     async function fetchWithRetry(url, options, maxRetries = 4) {
       if (!apiKey) {
         openApiKeyPanel();
-        showToast('먼저 상단의 [API 키]에 Gemini API 키를 입력해 주세요.');
+        showToast('먼저 상단의 [API 키 · 모델]에 Gemini API 키를 입력해 주세요.');
         throw new Error('NO_API_KEY');
       }
       let delay = 1000;
@@ -667,14 +703,14 @@
 
     // url_context 지원 모델은 url_context + google_search 함께 사용하고,
     // 모델이 url_context를 지원하지 않아 HTTP 400이 나면 자동으로 google_search(또는 도구 없음)로 폴백
-    async function callGeminiWithTools(payloadBase, { hasUrl = false } = {}) {
+    async function callGeminiWithTools(payloadBase, { needUrlContext = false } = {}) {
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const toolCandidates = [];
 
-      if (hasUrl && useSearch) {
+      if (needUrlContext && useSearch) {
         toolCandidates.push([{ url_context: {} }, { google_search: {} }]);
         toolCandidates.push([{ google_search: {} }]);
-      } else if (hasUrl && !useSearch) {
+      } else if (needUrlContext && !useSearch) {
         toolCandidates.push([{ url_context: {} }]);
         toolCandidates.push(null);
       } else if (useSearch) {
@@ -695,7 +731,6 @@
           });
         } catch (err) {
           lastErr = err;
-          // url_context 미지원 등으로 인한 400이고 다음 폴백 후보가 있으면 계속 시도
           const hasFallback = i < toolCandidates.length - 1;
           if (err.status === 400 && hasFallback && /tool|url_context|unsupported|unknown/i.test(err.detail || '')) {
             continue;
@@ -703,14 +738,15 @@
           if (err.status === 400 && hasFallback && tools && tools.some(t => t.url_context)) {
             continue;
           }
-          // 키 오류/권한/할당량 안내는 최종 실패 시 표시
           if (err.status === 400 || err.status === 403) {
             openApiKeyPanel();
             showToast('API 키가 올바르지 않거나 권한이 없습니다. 키를 확인해 주세요.');
           } else if (err.status === 429) {
-            showToast('호출 한도를 초과했습니다. 1~2분 뒤 다시 시도하거나 AI Studio에서 한도를 확인해 주세요.');
+            openApiKeyPanel();
+            showToast('호출 한도 초과(429) — 모델을 gemini-2.5-flash-lite로 바꾸거나 검색 연동을 끄고 다시 시도해 보세요.');
           } else if (err.status === 404) {
-            showToast('모델을 찾을 수 없습니다. [API 키] 패널의 모델명을 확인해 주세요.');
+            openApiKeyPanel();
+            showToast('모델을 찾을 수 없습니다. [API 키 · 모델] 패널에서 다른 모델을 선택해 주세요.');
           }
           throw err;
         }
@@ -718,15 +754,24 @@
       throw lastErr;
     }
 
-    // API 키 패널
+    // API 키 & 모델 설정 패널
     function openApiKeyPanel() {
       document.getElementById('apiKeyPanel').classList.remove('hidden');
-      document.getElementById('apiKeyInput').focus();
     }
     document.getElementById('apiKeyBtn').addEventListener('click', () => {
       document.getElementById('apiKeyPanel').classList.toggle('hidden');
     });
-    document.getElementById('textModelInput').value = TEXT_MODEL;
+    els.currentModelBadge.addEventListener('click', () => {
+      document.getElementById('apiKeyPanel').classList.toggle('hidden');
+    });
+    els.textModelSelect.addEventListener('change', () => {
+      if (els.textModelSelect.value === '__custom__') {
+        els.textModelCustomInput.classList.remove('hidden');
+        els.textModelCustomInput.focus();
+      } else {
+        els.textModelCustomInput.classList.add('hidden');
+      }
+    });
     document.getElementById('useSearchChk').checked = useSearch;
     document.getElementById('apiKeySaveBtn').addEventListener('click', () => {
       const v = document.getElementById('apiKeyInput').value.trim();
@@ -735,13 +780,18 @@
         apiKey = v;
         try { localStorage.setItem(API_KEY_STORAGE, v); } catch (e) {}
       }
-      TEXT_MODEL = document.getElementById('textModelInput').value.trim() || DEFAULT_TEXT_MODEL;
+      const selectedModel = els.textModelSelect.value === '__custom__'
+        ? els.textModelCustomInput.value.trim()
+        : els.textModelSelect.value;
+      TEXT_MODEL = selectedModel || DEFAULT_TEXT_MODEL;
+      syncModelSelectUI(TEXT_MODEL);
+
       useSearch = document.getElementById('useSearchChk').checked;
       try {
         localStorage.setItem('blog_studio_text_model', TEXT_MODEL);
         localStorage.setItem('blog_studio_use_search', useSearch ? 'on' : 'off');
       } catch (e) {}
-      updateSearchStatusBadge();
+      updateHeaderBadges();
       document.getElementById('apiKeyInput').value = '';
       document.getElementById('apiKeyPanel').classList.add('hidden');
       showToast('설정이 저장되었습니다. (모델: ' + TEXT_MODEL + ', 검색 ' + (useSearch ? '사용' : '끔') + ')');
@@ -830,13 +880,11 @@
           throw new Error('EMPTY_CONTENT');
         }
 
-        // 차단/에러 페이지 감지
         const headSample = text.slice(0, 600);
         if (/403 Forbidden|Access Denied|Just a moment\.\.\.|Enable JavaScript and cookies/i.test(headSample) && text.length < 1500) {
           throw new Error('BLOCKED_BY_SITE');
         }
 
-        // Jina Reader 메타데이터(Title, Markdown Content) 파싱
         let title = '';
         const titleMatch = text.match(/^Title:\s*(.+)$/m);
         if (titleMatch && titleMatch[1]) {
@@ -849,10 +897,10 @@
           body = text.slice(contentIdx + 'Markdown Content:'.length).trim();
         }
 
-        // 불필요한 연속 공백 정리 및 길이 제한(토큰/노이즈 절약)
+        // 연속 줄바꿈 정리 및 분당 토큰 한도(TPM) 절약을 위한 길이 제한
         body = body.replace(/\n{3,}/g, '\n\n').trim();
-        if (body.length > 12000) {
-          body = body.slice(0, 12000) + '\n\n...(이하 생략)';
+        if (body.length > 8000) {
+          body = body.slice(0, 8000) + '\n\n...(이하 생략)';
         }
 
         if (body.length < 100) {
@@ -908,7 +956,7 @@
       if (e.message === 'NO_API_KEY') return 'API 키가 없습니다';
       if (e.status === 400 || e.status === 403) return `API 키 또는 요청 오류 (HTTP ${e.status})` + (e.detail ? ' — ' + e.detail.slice(0, 160) : '');
       if (e.status === 404) return '모델명을 찾을 수 없음 (HTTP 404)' + (e.detail ? ' — ' + e.detail.slice(0, 160) : '');
-      if (e.status === 429) return '호출 한도 초과 (HTTP 429)' + (e.detail ? ' — ' + e.detail.slice(0, 160) : ' — 1~2분 뒤 다시 시도');
+      if (e.status === 429) return '호출 한도 초과 (HTTP 429) — 상단 [API 키 · 모델]에서 gemini-2.5-flash-lite 선택 또는 검색 연동을 끄고 시도해 보세요.';
       if (e.status) return `서버 오류 (HTTP ${e.status})`;
       if (e instanceof SyntaxError) return '응답 형식을 해석하지 못함';
       return e.message || '알 수 없는 오류';
@@ -1046,15 +1094,15 @@
           }
           setArticleFetchStatus('success', `기사 본문을 자동으로 불러왔습니다 (${extracted.body.length.toLocaleString()}자).`);
         } catch (err) {
-          // 직접 추출이 막혀도 URL 컨텍스트 및 검색을 통해 계속 진행
           setArticleFetchStatus('warn', '직접 본문 추출이 제한되어 AI 링크 분석 및 검색으로 진행합니다.');
         }
       }
 
+      const hasExtractedBody = Boolean(referenceArticle && referenceArticle.length >= 100);
       const displayTopic = mainKeyword || (articleUrl ? '입력된 기사 링크' : '참고 기사 내용');
       els.loadingTitle.textContent = `'${displayTopic}' 이슈와 검색 의도를 분석 중입니다...`;
       els.loadingDesc.textContent = articleUrl
-        ? "기사 내용과 최신 검색 근거를 바탕으로 클릭률 높은 제목 4가지를 구성하고 있습니다."
+        ? "기사 내용과 검색 의도를 바탕으로 클릭률 높은 제목 4가지를 구성하고 있습니다."
         : "실시간 검색을 통해 최신 팩트와 클릭률 높은 제목 4가지를 구성하고 있습니다.";
 
       const systemPrompt = `당신은 대한민국 최상위 네이버 블로그 SEO 및 콘텐츠 전략 전문가입니다.
@@ -1112,10 +1160,11 @@ ${referenceArticle || "없음 (URL 컨텍스트 및 실시간 검색으로 기�
 }`;
 
       try {
+        // 이미 기사 원문 추출에 성공했다면 url_context 중복 호출을 생략해 토큰·할당량 소모 방지
         const data = await callGeminiWithTools({
           contents: [{ parts: [{ text: userPrompt }] }],
           systemInstruction: { parts: [{ text: systemPrompt }] }
-        }, { hasUrl: Boolean(articleUrl) });
+        }, { needUrlContext: Boolean(articleUrl) && !hasExtractedBody });
 
         const rawText = (data?.candidates?.[0]?.content?.parts || []).map(x => x.text || '').join('');
         if (!rawText) throw new Error("응답 텍스트가 비어 있습니다.");
@@ -1203,6 +1252,7 @@ ${referenceArticle || "없음 (URL 컨텍스트 및 실시간 검색으로 기�
       const referenceArticle = els.referenceArticleInput.value.trim();
       const targetDate = els.targetDateInput.value.trim();
       const persona = readPersonaInputs();
+      const hasExtractedBody = Boolean(referenceArticle && referenceArticle.length >= 100);
 
       els.titleStepCard.classList.add('hidden');
       els.resultStepCard.classList.add('hidden');
@@ -1246,7 +1296,7 @@ ${referenceArticle || "없음 (URL 컨텍스트 및 검색 결과 참고)"}
         const data = await callGeminiWithTools({
           contents: [{ parts: [{ text: userPrompt }] }],
           systemInstruction: { parts: [{ text: systemPrompt }] }
-        }, { hasUrl: Boolean(articleUrl) });
+        }, { needUrlContext: Boolean(articleUrl) && !hasExtractedBody });
 
         const candidate = data?.candidates?.[0];
         const rawText = (candidate?.content?.parts || []).map(x => x.text || '').join('');
